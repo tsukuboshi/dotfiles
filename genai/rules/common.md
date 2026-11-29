@@ -45,6 +45,7 @@ GitHub を扱うスキルは `gh` コマンドの代わりに使う。`gh` の O
 | --- | --- |
 | コミットする | `create-commit` |
 | ローカルブランチの差分を確認する | `review-branch` |
+| 最新の base ブランチを作業ブランチにマージし、テスト・lint で確かめる | `merge-branch` |
 | マージ済みブランチを削除し、リモート追跡参照を整理する | `clean-branch` |
 | Issue を作成する | `open-issue` |
 | PR を作成する | `open-pr` |
