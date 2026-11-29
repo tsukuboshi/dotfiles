@@ -1,448 +1,458 @@
 {
-	"cleanupPeriodDays": 365,
-	"env": {
-		"DISABLE_AUTOUPDATER": "1",
-		"CLAUDE_CODE_NO_FLICKER": "1",
-		"BASH_DEFAULT_TIMEOUT_MS": "300000",
-		"CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
-		"DISABLE_ERROR_REPORTING": "1",
-		"ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-fable-5-2",
-		"ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-opus-5-5",
-		"ANTHROPIC_MODEL": "opusplan"
-	},
-	"attribution": {
-		"commit": "",
-		"pr": "",
-		"sessionUrl": false
-	},
-	"permissions": {
-		"allow": [
-			"Glob(*)",
-			"Grep(*)",
-			"Read(**)",
-			"WebSearch(*)",
-			"Bash(actionlint:*)",
-			"Bash(basename:*)",
-			"Bash(cat:*)",
-			"Bash(cd:*)",
-			"Bash(comm:*)",
-			"Bash(cut:*)",
-			"Bash(date:*)",
-			"Bash(diff:*)",
-			"Bash(dirname:*)",
-			"Bash(du:*)",
-			"Bash(echo:*)",
-			"Bash(export:*)",
-			"Bash(ffmpeg:*)",
-			"Bash(file:*)",
-			"Bash(grep:*)",
-			"Bash(hadolint:*)",
-			"Bash(head:*)",
-			"Bash(jq:*)",
-			"Bash(ls:*)",
-			"Bash(lsof:*)",
-			"Bash(mkdir:*)",
-			"Bash(od:*)",
-			"Bash(open:*)",
-			"Bash(printf:*)",
-			"Bash(ps:*)",
-			"Bash(readlink:*)",
-			"Bash(screencapture:*)",
-			"Bash(shellcheck:*)",
-			"Bash(sleep:*)",
-			"Bash(sort:*)",
-			"Bash(stat:*)",
-			"Bash(tail:*)",
-			"Bash(tr:*)",
-			"Bash(trash:*)",
-			"Bash(uname:*)",
-			"Bash(uniq:*)",
-			"Bash(wc:*)",
-			"Bash(which:*)",
-			"Bash(zizmor:*)",
-			"WebFetch(domain:aws.amazon.com)",
-			"WebFetch(domain:code.claude.com)",
-			"WebFetch(domain:dev.classmethod.jp)",
-			"WebFetch(domain:developer.hashicorp.com)",
-			"WebFetch(domain:docs.anthropic.com)",
-			"WebFetch(domain:docs.aws.amazon.com)",
-			"WebFetch(domain:docs.docker.com)",
-			"WebFetch(domain:docs.github.com)",
-			"WebFetch(domain:docs.localstack.cloud)",
-			"WebFetch(domain:docs.opensearch.org)",
-			"WebFetch(domain:docs.pydantic.dev)",
-			"WebFetch(domain:docs.python.org)",
-			"WebFetch(domain:fastapi.tiangolo.com)",
-			"WebFetch(domain:nodejs.org)",
-			"WebFetch(domain:openai.com)",
-			"WebFetch(domain:react.dev)",
-			"WebFetch(domain:www.anthropic.com)",
-			"WebFetch(domain:www.typescriptlang.org)",
-			"mcp__aws-knowledge__aws___get_regional_availability",
-			"mcp__aws-knowledge__aws___list_regions",
-			"mcp__aws-knowledge__aws___read_documentation",
-			"mcp__aws-knowledge__aws___retrieve_skill",
-			"mcp__aws-knowledge__aws___search_documentation",
-			"mcp__claude-in-chrome__find",
-			"mcp__claude-in-chrome__get_page_text",
-			"mcp__claude-in-chrome__list_connected_browsers",
-			"mcp__claude-in-chrome__navigate",
-			"mcp__claude-in-chrome__read_console_messages",
-			"mcp__claude-in-chrome__read_network_requests",
-			"mcp__claude-in-chrome__read_page",
-			"mcp__claude-in-chrome__resize_window",
-			"mcp__claude-in-chrome__select_browser",
-			"mcp__claude-in-chrome__switch_browser",
-			"mcp__claude-in-chrome__tabs_close_mcp",
-			"mcp__claude-in-chrome__tabs_context_mcp",
-			"mcp__claude-in-chrome__tabs_create_mcp",
-			"mcp__claude_ai_Asana__asana_get_agent",
-			"mcp__claude_ai_Asana__asana_get_allocations",
-			"mcp__claude_ai_Asana__asana_get_attachment",
-			"mcp__claude_ai_Asana__asana_get_attachments_for_object",
-			"mcp__claude_ai_Asana__asana_get_goal",
-			"mcp__claude_ai_Asana__asana_get_goals",
-			"mcp__claude_ai_Asana__asana_get_items_for_portfolio",
-			"mcp__claude_ai_Asana__asana_get_parent_goals_for_goal",
-			"mcp__claude_ai_Asana__asana_get_portfolio",
-			"mcp__claude_ai_Asana__asana_get_portfolios",
-			"mcp__claude_ai_Asana__asana_get_project",
-			"mcp__claude_ai_Asana__asana_get_project_sections",
-			"mcp__claude_ai_Asana__asana_get_project_status",
-			"mcp__claude_ai_Asana__asana_get_project_statuses",
-			"mcp__claude_ai_Asana__asana_get_project_task_counts",
-			"mcp__claude_ai_Asana__asana_get_projects",
-			"mcp__claude_ai_Asana__asana_get_projects_for_team",
-			"mcp__claude_ai_Asana__asana_get_projects_for_workspace",
-			"mcp__claude_ai_Asana__asana_get_stories_for_task",
-			"mcp__claude_ai_Asana__asana_get_task",
-			"mcp__claude_ai_Asana__asana_get_tasks",
-			"mcp__claude_ai_Asana__asana_get_team_users",
-			"mcp__claude_ai_Asana__asana_get_teams_for_user",
-			"mcp__claude_ai_Asana__asana_get_teams_for_workspace",
-			"mcp__claude_ai_Asana__asana_get_time_period",
-			"mcp__claude_ai_Asana__asana_get_time_periods",
-			"mcp__claude_ai_Asana__asana_get_user",
-			"mcp__claude_ai_Asana__asana_get_workspace_agents",
-			"mcp__claude_ai_Asana__asana_get_workspace_users",
-			"mcp__claude_ai_Asana__asana_list_workspaces",
-			"mcp__claude_ai_Asana__asana_search_tasks",
-			"mcp__claude_ai_Asana__asana_typeahead_search",
-			"mcp__claude_ai_Claude_Docs__export",
-			"mcp__claude_ai_Claude_Docs__query",
-			"mcp__claude_ai_Claude_Docs__read",
-			"mcp__claude_ai_draw_io__get_drawio_reference",
-			"mcp__claude_ai_draw_io__search_shapes",
-			"mcp__claude_ai_Gmail__get_draft",
-			"mcp__claude_ai_Gmail__get_message",
-			"mcp__claude_ai_Gmail__get_thread",
-			"mcp__claude_ai_Gmail__list_drafts",
-			"mcp__claude_ai_Gmail__list_labels",
-			"mcp__claude_ai_Gmail__search_threads",
-			"mcp__claude_ai_Google_Calendar__get_event",
-			"mcp__claude_ai_Google_Calendar__list_calendars",
-			"mcp__claude_ai_Google_Calendar__list_events",
-			"mcp__claude_ai_Google_Calendar__search_events",
-			"mcp__claude_ai_Google_Calendar__suggest_time",
-			"mcp__claude_ai_Google_Docs__read_doc",
-			"mcp__claude_ai_Google_Docs__update_doc",
-			"mcp__claude_ai_Google_Drive__download_file_content",
-			"mcp__claude_ai_Google_Drive__get_file_metadata",
-			"mcp__claude_ai_Google_Drive__get_file_permissions",
-			"mcp__claude_ai_Google_Drive__list_recent_files",
-			"mcp__claude_ai_Google_Drive__read_file_content",
-			"mcp__claude_ai_Google_Drive__search_files",
-			"mcp__claude_ai_Google_Sheets__append_values",
-			"mcp__claude_ai_Google_Sheets__copy_sheet_to_another_spreadsheet",
-			"mcp__claude_ai_Google_Sheets__get_spreadsheet",
-			"mcp__claude_ai_Google_Sheets__get_values",
-			"mcp__claude_ai_Google_Sheets__insert_dimension",
-			"mcp__claude_ai_Google_Sheets__update_formulas",
-			"mcp__claude_ai_Google_Sheets__update_spreadsheet",
-			"mcp__claude_ai_Google_Sheets__update_values",
-			"mcp__claude_ai_Google_Slides__read_presentation",
-			"mcp__claude_ai_Google_Slides__read_slide_page",
-			"mcp__claude_ai_Google_Slides__read_slide_page_thumbnail",
-			"mcp__claude_ai_Google_Slides__update_presentation",
-			"mcp__claude_ai_Slack__slack_get_reactions",
-			"mcp__claude_ai_Slack__slack_list_channel_members",
-			"mcp__claude_ai_Slack__slack_list_user_channels",
-			"mcp__claude_ai_Slack__slack_read_canvas",
-			"mcp__claude_ai_Slack__slack_read_channel",
-			"mcp__claude_ai_Slack__slack_read_file",
-			"mcp__claude_ai_Slack__slack_read_list",
-			"mcp__claude_ai_Slack__slack_read_thread",
-			"mcp__claude_ai_Slack__slack_read_user_profile",
-			"mcp__claude_ai_Slack__slack_search_channels",
-			"mcp__claude_ai_Slack__slack_search_emojis",
-			"mcp__claude_ai_Slack__slack_search_public",
-			"mcp__claude_ai_Slack__slack_search_public_and_private",
-			"mcp__claude_ai_Slack__slack_search_users",
-			"mcp__context7__query-docs",
-			"mcp__context7__resolve-library-id",
-			"mcp__ide__getDiagnostics"
-		],
-		"deny": [
-			"Bash(rm:*)",
-			"Bash(git clean:*)",
-			"Bash(git checkout:*)",
-			"Bash(git restore:*)",
-			"Bash(git reset --hard:*)",
-			"Bash(docker push:*)",
-			"Bash(git push:*)",
-			"Bash(cdk deploy:*)",
-			"Bash(terraform apply:*)",
-			"Bash(cdk destroy:*)",
-			"Bash(terraform destroy:*)",
-			"Read(**/.env*)",
-			"Edit(**/.env*)",
-			"Read(**/secrets/**)",
-			"Edit(**/secrets/**)",
-			"Read(**/*credentials*)",
-			"Edit(**/*credentials*)",
-			"Read(**/*.pem)",
-			"Edit(**/*.pem)",
-			"Read(**/*.key)",
-			"Edit(**/*.key)",
-			"mcp__claude-in-chrome__browser_batch",
-			"mcp__claude-in-chrome__file_upload",
-			"mcp__claude-in-chrome__form_input",
-			"mcp__claude-in-chrome__gif_creator",
-			"mcp__claude-in-chrome__shortcuts_execute",
-			"mcp__claude-in-chrome__upload_image",
-			"mcp__claude_ai_Asana__asana_add_task_followers",
-			"mcp__claude_ai_Asana__asana_create_goal",
-			"mcp__claude_ai_Asana__asana_create_project",
-			"mcp__claude_ai_Asana__asana_create_project_status",
-			"mcp__claude_ai_Asana__asana_create_task",
-			"mcp__claude_ai_Asana__asana_create_task_story",
-			"mcp__claude_ai_Asana__asana_delete_task",
-			"mcp__claude_ai_Asana__asana_remove_task_followers",
-			"mcp__claude_ai_Asana__asana_set_parent_for_task",
-			"mcp__claude_ai_Asana__asana_set_task_dependencies",
-			"mcp__claude_ai_Asana__asana_set_task_dependents",
-			"mcp__claude_ai_Asana__asana_update_goal",
-			"mcp__claude_ai_Asana__asana_update_goal_metric",
-			"mcp__claude_ai_Asana__asana_update_task"
-		],
-		"ask": ["Bash(git branch -D:*)"],
-		"defaultMode": "auto",
-		"disableBypassPermissionsMode": "disable"
-	},
-	"skillOverrides": {
-		"eb005d0d93737e46": "off",
-		"natural-japanese": "off",
-		"stop-ai-slop-jp": "off"
-	},
-	"hooks": {
-		"PreToolUse": [
-			{
-				"matcher": "*",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh run",
-						"timeout": 5
-					}
-				]
-			},
-			{
-				"matcher": "Bash",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/pre-commit-fmt.sh"
-					}
-				]
-			},
-			{
-				"matcher": "mcp__claude-in-chrome__computer|mcp__claude-in-chrome__javascript_tool",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/chrome-tool-guard.sh"
-					}
-				]
-			}
-		],
-		"PostToolUse": [
-			{
-				"matcher": "Edit|Write|MultiEdit",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/post-edit-fmt.sh"
-					}
-				]
-			},
-			{
-				"matcher": "mcp__claude-in-chrome__.*",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/chrome-tool-guard.sh"
-					}
-				]
-			}
-		],
-		"Stop": [
-			{
-				"matcher": "*",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/stop-notify.sh"
-					},
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh idle",
-						"timeout": 5
-					}
-				]
-			}
-		],
-		"StopFailure": [
-			{
-				"matcher": "*",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh idle",
-						"timeout": 5
-					}
-				]
-			}
-		],
-		"ConfigChange": [
-			{
-				"matcher": "*",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/config-change-guard.sh"
-					}
-				]
-			}
-		],
-		"SessionStart": [
-			{
-				"matcher": "^(startup|resume|clear|compact|fork)$",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/herdr-agent-state.sh session",
-						"timeout": 10
-					}
-				]
-			},
-			{
-				"matcher": "^(startup|resume|clear)$",
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh start",
-						"timeout": 5
-					}
-				]
-			}
-		],
-		"SubagentStart": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh agent-start",
-						"timeout": 5
-					}
-				]
-			}
-		],
-		"SubagentStop": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh agent-stop",
-						"timeout": 5
-					}
-				]
-			}
-		],
-		"SessionEnd": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh end",
-						"timeout": 5
-					}
-				]
-			}
-		],
-		"UserPromptSubmit": [
-			{
-				"hooks": [
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/herdr-tab-title.sh",
-						"timeout": 5
-					},
-					{
-						"type": "command",
-						"command": "bash ~/dotfiles/genai/hooks/agent-state.sh run",
-						"timeout": 5
-					}
-				]
-			}
-		]
-	},
-	"statusLine": {
-		"type": "command",
-		"command": "bash ~/dotfiles/genai/statusline/render.sh",
-		"refreshInterval": 10
-	},
-	"enabledPlugins": {
-		"claude-md-management@claude-plugins-official": false,
-		"frontend-design@claude-plugins-official": false,
-		"feature-dev@claude-plugins-official": true,
-		"pyright-lsp@claude-plugins-official": false,
-		"typescript-lsp@claude-plugins-official": false,
-		"skill-creator@claude-plugins-official": true,
-		"chrome-devtools-mcp@claude-plugins-official": false,
-		"playwright@claude-plugins-official": false,
-		"aws-operations-toolkit@consulting-team-plugins": false,
-		"meeting-notes-processor@consulting-team-plugins": false
-	},
-	"outputStyle": "explanatory",
-	"language": "Japanese",
-	"sandbox": {
-		"enabled": false,
-		"allowUnsandboxedCommands": true,
-		"network": {
-			"allowedDomains": [
-				"github.com",
-				"api.github.com",
-				"registry.npmjs.org",
-				"pypi.org",
-				"files.pythonhosted.org"
-			]
-		},
-		"filesystem": {
-			"allowWrite": ["/tmp"],
-			"denyWrite": ["~/.bashrc", "~/.zshrc", "~/.ssh"],
-			"denyRead": [
-				"./.env",
-				"./secrets",
-				"./config/credentials.json",
-				"./build",
-				"~/.ssh",
-				"~/.aws/credentials"
-			]
-		},
-		"excludedCommands": ["open"]
-	},
-	"askUserQuestionTimeout": "10m",
-	"remoteControlAtStartup": true,
-	"agentPushNotifEnabled": true,
-	"skipAutoPermissionPrompt": true
+  "cleanupPeriodDays": 365,
+  "env": {
+    "DISABLE_AUTOUPDATER": "1",
+    "CLAUDE_CODE_NO_FLICKER": "1",
+    "BASH_DEFAULT_TIMEOUT_MS": "300000",
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": "1",
+    "DISABLE_ERROR_REPORTING": "1",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-fable-5-2",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-opus-5-5",
+    "ANTHROPIC_MODEL": "opusplan"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
+  "permissions": {
+    "allow": [
+      "Glob(*)",
+      "Grep(*)",
+      "Read(**)",
+      "WebSearch(*)",
+      "Bash(actionlint:*)",
+      "Bash(basename:*)",
+      "Bash(cat:*)",
+      "Bash(cd:*)",
+      "Bash(comm:*)",
+      "Bash(cut:*)",
+      "Bash(date:*)",
+      "Bash(diff:*)",
+      "Bash(dirname:*)",
+      "Bash(du:*)",
+      "Bash(echo:*)",
+      "Bash(export:*)",
+      "Bash(ffmpeg:*)",
+      "Bash(file:*)",
+      "Bash(grep:*)",
+      "Bash(hadolint:*)",
+      "Bash(head:*)",
+      "Bash(jq:*)",
+      "Bash(ls:*)",
+      "Bash(lsof:*)",
+      "Bash(mkdir:*)",
+      "Bash(od:*)",
+      "Bash(open:*)",
+      "Bash(printf:*)",
+      "Bash(ps:*)",
+      "Bash(readlink:*)",
+      "Bash(screencapture:*)",
+      "Bash(shellcheck:*)",
+      "Bash(sleep:*)",
+      "Bash(sort:*)",
+      "Bash(stat:*)",
+      "Bash(tail:*)",
+      "Bash(tr:*)",
+      "Bash(trash:*)",
+      "Bash(uname:*)",
+      "Bash(uniq:*)",
+      "Bash(wc:*)",
+      "Bash(which:*)",
+      "Bash(zizmor:*)",
+      "WebFetch(domain:aws.amazon.com)",
+      "WebFetch(domain:code.claude.com)",
+      "WebFetch(domain:dev.classmethod.jp)",
+      "WebFetch(domain:developer.hashicorp.com)",
+      "WebFetch(domain:docs.anthropic.com)",
+      "WebFetch(domain:docs.aws.amazon.com)",
+      "WebFetch(domain:docs.docker.com)",
+      "WebFetch(domain:docs.github.com)",
+      "WebFetch(domain:docs.localstack.cloud)",
+      "WebFetch(domain:docs.opensearch.org)",
+      "WebFetch(domain:docs.pydantic.dev)",
+      "WebFetch(domain:docs.python.org)",
+      "WebFetch(domain:fastapi.tiangolo.com)",
+      "WebFetch(domain:nodejs.org)",
+      "WebFetch(domain:openai.com)",
+      "WebFetch(domain:react.dev)",
+      "WebFetch(domain:www.anthropic.com)",
+      "WebFetch(domain:www.typescriptlang.org)",
+      "mcp__aws-knowledge__aws___get_regional_availability",
+      "mcp__aws-knowledge__aws___list_regions",
+      "mcp__aws-knowledge__aws___read_documentation",
+      "mcp__aws-knowledge__aws___retrieve_skill",
+      "mcp__aws-knowledge__aws___search_documentation",
+      "mcp__claude-in-chrome__find",
+      "mcp__claude-in-chrome__get_page_text",
+      "mcp__claude-in-chrome__list_connected_browsers",
+      "mcp__claude-in-chrome__navigate",
+      "mcp__claude-in-chrome__read_console_messages",
+      "mcp__claude-in-chrome__read_network_requests",
+      "mcp__claude-in-chrome__read_page",
+      "mcp__claude-in-chrome__resize_window",
+      "mcp__claude-in-chrome__select_browser",
+      "mcp__claude-in-chrome__switch_browser",
+      "mcp__claude-in-chrome__tabs_close_mcp",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "mcp__claude_ai_Asana__asana_get_agent",
+      "mcp__claude_ai_Asana__asana_get_allocations",
+      "mcp__claude_ai_Asana__asana_get_attachment",
+      "mcp__claude_ai_Asana__asana_get_attachments_for_object",
+      "mcp__claude_ai_Asana__asana_get_goal",
+      "mcp__claude_ai_Asana__asana_get_goals",
+      "mcp__claude_ai_Asana__asana_get_items_for_portfolio",
+      "mcp__claude_ai_Asana__asana_get_parent_goals_for_goal",
+      "mcp__claude_ai_Asana__asana_get_portfolio",
+      "mcp__claude_ai_Asana__asana_get_portfolios",
+      "mcp__claude_ai_Asana__asana_get_project",
+      "mcp__claude_ai_Asana__asana_get_project_sections",
+      "mcp__claude_ai_Asana__asana_get_project_status",
+      "mcp__claude_ai_Asana__asana_get_project_statuses",
+      "mcp__claude_ai_Asana__asana_get_project_task_counts",
+      "mcp__claude_ai_Asana__asana_get_projects",
+      "mcp__claude_ai_Asana__asana_get_projects_for_team",
+      "mcp__claude_ai_Asana__asana_get_projects_for_workspace",
+      "mcp__claude_ai_Asana__asana_get_stories_for_task",
+      "mcp__claude_ai_Asana__asana_get_task",
+      "mcp__claude_ai_Asana__asana_get_tasks",
+      "mcp__claude_ai_Asana__asana_get_team_users",
+      "mcp__claude_ai_Asana__asana_get_teams_for_user",
+      "mcp__claude_ai_Asana__asana_get_teams_for_workspace",
+      "mcp__claude_ai_Asana__asana_get_time_period",
+      "mcp__claude_ai_Asana__asana_get_time_periods",
+      "mcp__claude_ai_Asana__asana_get_user",
+      "mcp__claude_ai_Asana__asana_get_workspace_agents",
+      "mcp__claude_ai_Asana__asana_get_workspace_users",
+      "mcp__claude_ai_Asana__asana_list_workspaces",
+      "mcp__claude_ai_Asana__asana_search_tasks",
+      "mcp__claude_ai_Asana__asana_typeahead_search",
+      "mcp__claude_ai_Claude_Docs__export",
+      "mcp__claude_ai_Claude_Docs__query",
+      "mcp__claude_ai_Claude_Docs__read",
+      "mcp__claude_ai_draw_io__get_drawio_reference",
+      "mcp__claude_ai_draw_io__search_shapes",
+      "mcp__claude_ai_Gmail__get_draft",
+      "mcp__claude_ai_Gmail__get_message",
+      "mcp__claude_ai_Gmail__get_thread",
+      "mcp__claude_ai_Gmail__list_drafts",
+      "mcp__claude_ai_Gmail__list_labels",
+      "mcp__claude_ai_Gmail__search_threads",
+      "mcp__claude_ai_Google_Calendar__get_event",
+      "mcp__claude_ai_Google_Calendar__list_calendars",
+      "mcp__claude_ai_Google_Calendar__list_events",
+      "mcp__claude_ai_Google_Calendar__search_events",
+      "mcp__claude_ai_Google_Calendar__suggest_time",
+      "mcp__claude_ai_Google_Docs__read_doc",
+      "mcp__claude_ai_Google_Docs__update_doc",
+      "mcp__claude_ai_Google_Drive__download_file_content",
+      "mcp__claude_ai_Google_Drive__get_file_metadata",
+      "mcp__claude_ai_Google_Drive__get_file_permissions",
+      "mcp__claude_ai_Google_Drive__list_recent_files",
+      "mcp__claude_ai_Google_Drive__read_file_content",
+      "mcp__claude_ai_Google_Drive__search_files",
+      "mcp__claude_ai_Google_Sheets__append_values",
+      "mcp__claude_ai_Google_Sheets__copy_sheet_to_another_spreadsheet",
+      "mcp__claude_ai_Google_Sheets__get_spreadsheet",
+      "mcp__claude_ai_Google_Sheets__get_values",
+      "mcp__claude_ai_Google_Sheets__insert_dimension",
+      "mcp__claude_ai_Google_Sheets__update_formulas",
+      "mcp__claude_ai_Google_Sheets__update_spreadsheet",
+      "mcp__claude_ai_Google_Sheets__update_values",
+      "mcp__claude_ai_Google_Slides__read_presentation",
+      "mcp__claude_ai_Google_Slides__read_slide_page",
+      "mcp__claude_ai_Google_Slides__read_slide_page_thumbnail",
+      "mcp__claude_ai_Google_Slides__update_presentation",
+      "mcp__claude_ai_Slack__slack_get_reactions",
+      "mcp__claude_ai_Slack__slack_list_channel_members",
+      "mcp__claude_ai_Slack__slack_list_user_channels",
+      "mcp__claude_ai_Slack__slack_read_canvas",
+      "mcp__claude_ai_Slack__slack_read_channel",
+      "mcp__claude_ai_Slack__slack_read_file",
+      "mcp__claude_ai_Slack__slack_read_list",
+      "mcp__claude_ai_Slack__slack_read_thread",
+      "mcp__claude_ai_Slack__slack_read_user_profile",
+      "mcp__claude_ai_Slack__slack_search_channels",
+      "mcp__claude_ai_Slack__slack_search_emojis",
+      "mcp__claude_ai_Slack__slack_search_public",
+      "mcp__claude_ai_Slack__slack_search_public_and_private",
+      "mcp__claude_ai_Slack__slack_search_users",
+      "mcp__context7__query-docs",
+      "mcp__context7__resolve-library-id",
+      "mcp__ide__getDiagnostics"
+    ],
+    "deny": [
+      "Bash(rm:*)",
+      "Bash(git clean:*)",
+      "Bash(git checkout:*)",
+      "Bash(git restore:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(docker push:*)",
+      "Bash(git push:*)",
+      "Bash(cdk deploy:*)",
+      "Bash(terraform apply:*)",
+      "Bash(cdk destroy:*)",
+      "Bash(terraform destroy:*)",
+      "Read(**/.env*)",
+      "Edit(**/.env*)",
+      "Read(**/secrets/**)",
+      "Edit(**/secrets/**)",
+      "Read(**/*credentials*)",
+      "Edit(**/*credentials*)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(**/*.key)",
+      "Edit(**/*.key)",
+      "mcp__claude-in-chrome__browser_batch",
+      "mcp__claude-in-chrome__file_upload",
+      "mcp__claude-in-chrome__form_input",
+      "mcp__claude-in-chrome__gif_creator",
+      "mcp__claude-in-chrome__shortcuts_execute",
+      "mcp__claude-in-chrome__upload_image",
+      "mcp__claude_ai_Asana__asana_add_task_followers",
+      "mcp__claude_ai_Asana__asana_create_goal",
+      "mcp__claude_ai_Asana__asana_create_project",
+      "mcp__claude_ai_Asana__asana_create_project_status",
+      "mcp__claude_ai_Asana__asana_create_task",
+      "mcp__claude_ai_Asana__asana_create_task_story",
+      "mcp__claude_ai_Asana__asana_delete_task",
+      "mcp__claude_ai_Asana__asana_remove_task_followers",
+      "mcp__claude_ai_Asana__asana_set_parent_for_task",
+      "mcp__claude_ai_Asana__asana_set_task_dependencies",
+      "mcp__claude_ai_Asana__asana_set_task_dependents",
+      "mcp__claude_ai_Asana__asana_update_goal",
+      "mcp__claude_ai_Asana__asana_update_goal_metric",
+      "mcp__claude_ai_Asana__asana_update_task"
+    ],
+    "ask": [
+      "Bash(git branch -D:*)"
+    ],
+    "defaultMode": "auto",
+    "disableBypassPermissionsMode": "disable"
+  },
+  "skillOverrides": {
+    "eb005d0d93737e46": "off",
+    "natural-japanese": "off",
+    "stop-ai-slop-jp": "off"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh run",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/pre-commit-fmt.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-in-chrome__computer|mcp__claude-in-chrome__javascript_tool",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/chrome-tool-guard.sh"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/post-edit-fmt.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-in-chrome__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/chrome-tool-guard.sh"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/stop-notify.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh idle",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh idle",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "ConfigChange": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/config-change-guard.sh"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/herdr-agent-state.sh session",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "^(startup|resume|clear)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh agent-start",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh agent-stop",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh end",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/herdr-tab-title.sh",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/agent-state.sh run",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/dotfiles/genai/statusline/render.sh",
+    "refreshInterval": 10
+  },
+  "enabledPlugins": {
+    "claude-md-management@claude-plugins-official": false,
+    "frontend-design@claude-plugins-official": false,
+    "feature-dev@claude-plugins-official": true,
+    "pyright-lsp@claude-plugins-official": false,
+    "typescript-lsp@claude-plugins-official": false,
+    "skill-creator@claude-plugins-official": true,
+    "chrome-devtools-mcp@claude-plugins-official": false,
+    "playwright@claude-plugins-official": false,
+    "aws-operations-toolkit@consulting-team-plugins": false,
+    "meeting-notes-processor@consulting-team-plugins": false
+  },
+  "outputStyle": "explanatory",
+  "language": "Japanese",
+  "sandbox": {
+    "enabled": false,
+    "allowUnsandboxedCommands": true,
+    "network": {
+      "allowedDomains": [
+        "github.com",
+        "api.github.com",
+        "registry.npmjs.org",
+        "pypi.org",
+        "files.pythonhosted.org"
+      ]
+    },
+    "filesystem": {
+      "allowWrite": [
+        "/tmp"
+      ],
+      "denyWrite": [
+        "~/.bashrc",
+        "~/.zshrc",
+        "~/.ssh"
+      ],
+      "denyRead": [
+        "./.env",
+        "./secrets",
+        "./config/credentials.json",
+        "./build",
+        "~/.ssh",
+        "~/.aws/credentials"
+      ]
+    },
+    "excludedCommands": [
+      "open"
+    ]
+  },
+  "askUserQuestionTimeout": "10m",
+  "remoteControlAtStartup": true,
+  "agentPushNotifEnabled": true,
+  "skipAutoPermissionPrompt": true
 }
