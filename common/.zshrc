@@ -161,6 +161,13 @@ if command -v op &>/dev/null && [ -f "$HOME/.config/op/plugins.sh" ]; then
   source "$HOME/.config/op/plugins.sh"
 fi
 
+# Set the models Claude Code maps its opus and sonnet aliases to, kept out of genai/settings.json because its env would override these
+# Override them in ~/.zshrc.local; claude-ent in .zlogin swaps in the CLAUDE_ENT_* models for the Enterprise plan, which restricts Fable
+export ANTHROPIC_DEFAULT_OPUS_MODEL="claude-fable-5-2"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="claude-opus-5-5"
+CLAUDE_ENT_OPUS_MODEL="claude-opus-5-5"
+CLAUDE_ENT_SONNET_MODEL="claude-opus-5-5"
+
 #Auto-Complete function for AWSume
 fpath=(~/.awsume/zsh-autocomplete/ $fpath)
 

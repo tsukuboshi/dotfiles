@@ -337,7 +337,7 @@ alias cus='open https://claude.ai/new#settings/usage'
 function claude-team (){
   command claude "$@"
 }
-# Start Claude Code on the Enterprise account with a `claude setup-token` token kept in 1Password
+# Start Claude Code on the Enterprise account with a `claude setup-token` token kept in 1Password, mapping opus and sonnet to CLAUDE_ENT_OPUS_MODEL and CLAUDE_ENT_SONNET_MODEL set in .zshrc
 # Set CLAUDE_ENT_TOKEN_REF (op://<vault>/<item>/<field>) in ~/.zshrc.local, which stays out of git
 function claude-ent (){
   local TOKEN
@@ -346,7 +346,10 @@ function claude-ent (){
     return 1
   fi
   TOKEN=$(op read "${CLAUDE_ENT_TOKEN_REF}") || return 1
-  CLAUDE_CODE_OAUTH_TOKEN=${TOKEN} command claude "$@"
+  CLAUDE_CODE_OAUTH_TOKEN=${TOKEN} \
+    ANTHROPIC_DEFAULT_OPUS_MODEL=${CLAUDE_ENT_OPUS_MODEL:-${ANTHROPIC_DEFAULT_OPUS_MODEL}} \
+    ANTHROPIC_DEFAULT_SONNET_MODEL=${CLAUDE_ENT_SONNET_MODEL:-${ANTHROPIC_DEFAULT_SONNET_MODEL}} \
+    command claude "$@"
 }
 # Run claude-ent under the directories listed in CLAUDE_ENT_DIRS, which accepts glob patterns, and claude-team elsewhere
 # Set CLAUDE_ENT_DIRS (e.g. CLAUDE_ENT_DIRS=("$HOME/src/github.com/<org>/*")) in ~/.zshrc.local, which stays out of git
