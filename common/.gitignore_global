@@ -427,3 +427,5 @@ packaged.yaml
 
 # Local module cache (re-fetched by `apm install`)
 apm_modules/
+
+**/.claude/settings.local.json
