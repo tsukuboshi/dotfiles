@@ -4,10 +4,10 @@
 
 # How long a cache miss cause stays visible after it happens
 MISS_CAUSE_WINDOW=300
-# Recache size (tokens) worth a /compact. The docs give no threshold; the only figure is
-# that an idle session past about 200K tokens on the one-hour cache is compacted for you,
-# so this rule of thumb sits below it to also cover the sessions that never reach that.
-# https://code.claude.com/docs/en/best-practices
+# Recache size (tokens) worth a /compact. Kept equal to CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS
+# in settings.json (100K, its floor), so a session showing →/compact on the one-hour cache
+# is also compacted for you by idle compaction shortly before the cache expires.
+# https://code.claude.com/docs/en/settings-reference#idlecompaction
 RECACHE_THRESHOLD=100000
 # Share of the TTL elapsed after which /compact is suggested (the ◕ pie stage).
 # Every request renews the TTL, so getting this far means the session has gone idle,
