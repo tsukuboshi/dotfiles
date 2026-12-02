@@ -429,3 +429,6 @@ packaged.yaml
 apm_modules/
 
 **/.claude/settings.local.json
+
+# Machine-local overrides such as ~/.zshrc.local, which dotfiles links but keeps out of git
+*.local
