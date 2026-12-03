@@ -126,6 +126,29 @@ render '{"model": {"display_name": "x"}}'
 got=$(jq -r '.seven_day.used_percentage' "${CLAUDE_RATE_LIMITS_FILE}" 2>&1)
 expect_eq "render: input without rate limits keeps the last file" "100" "${got}"
 
+input=$(jq -cn --argjson n "${now}" '{model: {display_name: "x"},
+	rate_limits: {five_hour: {used_percentage: 1, resets_at: ($n + 60)}}}')
+render "${input}"
+got=$(jq -r '.seven_day.used_percentage' "${CLAUDE_RATE_LIMITS_FILE}" 2>&1)
+expect_eq "render: input without the 7-day limit keeps the last file" "100" "${got}"
+
+# Another session that has not called the API for a while still renders the
+# older, lower percentage of the same window; it must not pull the file down.
+input=$(jq -cn --argjson n "${now}" '{model: {display_name: "x"},
+	rate_limits: {seven_day: {used_percentage: 40, resets_at: ($n + 95430)}}}')
+render "${input}"
+got=$(jq -r '.seven_day.used_percentage' "${CLAUDE_RATE_LIMITS_FILE}" 2>&1)
+expect_eq "render: a lower percentage of the same window keeps the higher one" "100" "${got}"
+
+input=$(jq -cn --argjson n "${now}" '{model: {display_name: "x"},
+	rate_limits: {seven_day: {used_percentage: 0, resets_at: ($n + 604800)}}}')
+render "${input}"
+got=$(jq -r '"\(.seven_day.used_percentage) \(.seven_day.resets_at)"' "${CLAUDE_RATE_LIMITS_FILE}" 2>&1)
+expect_eq "render: a new window replaces the old one" "0 $((now + 604800))" "${got}"
+
+leftover=$(find "${WORK}" -name 'rate-limits.json.*' -print -quit)
+expect_eq "render: no temporary file is left behind" "" "${leftover}"
+
 render '{"model": {"display_name": "FABLE"}, "effort": {"level": "low"}}'
 if [[ "${RAW}" == "🤖"$'\033[33m'"FABLE"$'\033[0m'" │ 🧠low"* ]]; then
 	pass

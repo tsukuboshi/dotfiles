@@ -69,18 +69,28 @@ pct_int=${pct_int:-0}
 current_time=$(date +%s)
 
 # Copy the rate limits to a file, for scripts that never see this input, such
-# as a skill that checks how much of the 7-day limit is left. Only input that
-# has them is written, so a Team/Enterprise session, which has none, keeps
-# what a Pro/Max session wrote. jq runs before the file is opened and mv
-# replaces it whole, so a reader never sees a half-written file.
-if [[ -n "${five_hour_pct}${seven_day_pct}" ]]; then
+# as a skill that checks how much of the 7-day limit is left. Only input with
+# the 7-day limit is written, so a Team/Enterprise session, which has none,
+# keeps what a Pro/Max session wrote. Every session renders, so one that has
+# not called the API for a while can still hold an older, lower percentage of
+# the same window: within a window the file never goes down. jq runs before
+# the file is opened and mv replaces it whole, so a reader never sees a
+# half-written file; mktemp keeps the temporary name unguessable.
+if [[ -n "${seven_day_pct}" ]]; then
 	rate_limits_file="${CLAUDE_RATE_LIMITS_FILE:-${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/rate-limits.json}"
-	rate_limits_json=$(jq -c --argjson now "${current_time}" '{
-	  five_hour: .rate_limits.five_hour, seven_day: .rate_limits.seven_day, updated_at: $now
-	}' <<<"${input}" 2>/dev/null)
-	if [[ -n "${rate_limits_json}" ]]; then
-		{ printf '%s\n' "${rate_limits_json}" >"${rate_limits_file}.$$" &&
-			mv -f "${rate_limits_file}.$$" "${rate_limits_file}"; } 2>/dev/null
+	rate_limits_prev=$(jq -c . "${rate_limits_file}" 2>/dev/null) || rate_limits_prev=""
+	rate_limits_json=$(jq -c --argjson now "${current_time}" --argjson prev "${rate_limits_prev:-null}" '
+	  {five_hour: .rate_limits.five_hour, seven_day: .rate_limits.seven_day, updated_at: $now}
+	  | if ($prev | type) == "object"
+	      and $prev.seven_day.resets_at == .seven_day.resets_at
+	      and (($prev.seven_day.used_percentage // 0) > .seven_day.used_percentage)
+	    then empty else . end
+	' <<<"${input}" 2>/dev/null)
+	if [[ -n "${rate_limits_json}" ]] &&
+		rate_limits_tmp=$(mktemp "${rate_limits_file}.XXXXXX" 2>/dev/null); then
+		{ printf '%s\n' "${rate_limits_json}" >"${rate_limits_tmp}" &&
+			mv -f "${rate_limits_tmp}" "${rate_limits_file}"; } 2>/dev/null ||
+			trash "${rate_limits_tmp}" 2>/dev/null
 	fi
 fi
 
