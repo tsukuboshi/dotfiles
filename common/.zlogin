@@ -333,9 +333,18 @@ alias dcd='docker compose down'
 # ============================================================================
 
 alias cus='open https://claude.ai/new#settings/usage'
-# Start Claude Code on the /login account; `command` here and in claude-ent runs the claude executable, bypassing the claude function below
+# Run the claude executable, bypassing the claude function below, with the machine-local settings in genai/settings.local.json, which stays out of git, when it exists
+function claude-exec (){
+  local LOCAL_SETTINGS="${HOME}/dotfiles/genai/settings.local.json"
+  if [ -f "${LOCAL_SETTINGS}" ]; then
+    command claude --settings "${LOCAL_SETTINGS}" "$@"
+  else
+    command claude "$@"
+  fi
+}
+# Start Claude Code on the /login account
 function claude-team (){
-  command claude "$@"
+  claude-exec "$@"
 }
 # Start Claude Code on the Enterprise account with a `claude setup-token` token kept in 1Password, mapping opus and sonnet to CLAUDE_ENT_OPUS_MODEL and CLAUDE_ENT_SONNET_MODEL set in .zshrc
 # Set CLAUDE_ENT_TOKEN_REF (op://<vault>/<item>/<field>) in ~/.zshrc.local, which stays out of git
@@ -349,7 +358,7 @@ function claude-ent (){
   CLAUDE_CODE_OAUTH_TOKEN=${TOKEN} \
     ANTHROPIC_DEFAULT_OPUS_MODEL=${CLAUDE_ENT_OPUS_MODEL:-${ANTHROPIC_DEFAULT_OPUS_MODEL}} \
     ANTHROPIC_DEFAULT_SONNET_MODEL=${CLAUDE_ENT_SONNET_MODEL:-${ANTHROPIC_DEFAULT_SONNET_MODEL}} \
-    command claude "$@"
+    claude-exec "$@"
 }
 # Run claude-ent under the directories listed in CLAUDE_ENT_DIRS, which accepts glob patterns, and claude-team elsewhere
 # Set CLAUDE_ENT_DIRS (e.g. CLAUDE_ENT_DIRS=("$HOME/src/github.com/<org>/*")) in ~/.zshrc.local, which stays out of git

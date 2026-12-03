@@ -61,7 +61,6 @@
       "Bash(zizmor:*)",
       "WebFetch(domain:aws.amazon.com)",
       "WebFetch(domain:code.claude.com)",
-      "WebFetch(domain:dev.classmethod.jp)",
       "WebFetch(domain:developer.hashicorp.com)",
       "WebFetch(domain:docs.anthropic.com)",
       "WebFetch(domain:docs.aws.amazon.com)",
@@ -95,38 +94,6 @@
       "mcp__claude-in-chrome__tabs_close_mcp",
       "mcp__claude-in-chrome__tabs_context_mcp",
       "mcp__claude-in-chrome__tabs_create_mcp",
-      "mcp__claude_ai_Asana__asana_get_agent",
-      "mcp__claude_ai_Asana__asana_get_allocations",
-      "mcp__claude_ai_Asana__asana_get_attachment",
-      "mcp__claude_ai_Asana__asana_get_attachments_for_object",
-      "mcp__claude_ai_Asana__asana_get_goal",
-      "mcp__claude_ai_Asana__asana_get_goals",
-      "mcp__claude_ai_Asana__asana_get_items_for_portfolio",
-      "mcp__claude_ai_Asana__asana_get_parent_goals_for_goal",
-      "mcp__claude_ai_Asana__asana_get_portfolio",
-      "mcp__claude_ai_Asana__asana_get_portfolios",
-      "mcp__claude_ai_Asana__asana_get_project",
-      "mcp__claude_ai_Asana__asana_get_project_sections",
-      "mcp__claude_ai_Asana__asana_get_project_status",
-      "mcp__claude_ai_Asana__asana_get_project_statuses",
-      "mcp__claude_ai_Asana__asana_get_project_task_counts",
-      "mcp__claude_ai_Asana__asana_get_projects",
-      "mcp__claude_ai_Asana__asana_get_projects_for_team",
-      "mcp__claude_ai_Asana__asana_get_projects_for_workspace",
-      "mcp__claude_ai_Asana__asana_get_stories_for_task",
-      "mcp__claude_ai_Asana__asana_get_task",
-      "mcp__claude_ai_Asana__asana_get_tasks",
-      "mcp__claude_ai_Asana__asana_get_team_users",
-      "mcp__claude_ai_Asana__asana_get_teams_for_user",
-      "mcp__claude_ai_Asana__asana_get_teams_for_workspace",
-      "mcp__claude_ai_Asana__asana_get_time_period",
-      "mcp__claude_ai_Asana__asana_get_time_periods",
-      "mcp__claude_ai_Asana__asana_get_user",
-      "mcp__claude_ai_Asana__asana_get_workspace_agents",
-      "mcp__claude_ai_Asana__asana_get_workspace_users",
-      "mcp__claude_ai_Asana__asana_list_workspaces",
-      "mcp__claude_ai_Asana__asana_search_tasks",
-      "mcp__claude_ai_Asana__asana_typeahead_search",
       "mcp__claude_ai_Claude_Docs__export",
       "mcp__claude_ai_Claude_Docs__query",
       "mcp__claude_ai_Claude_Docs__read",
@@ -208,32 +175,13 @@
       "mcp__claude-in-chrome__form_input",
       "mcp__claude-in-chrome__gif_creator",
       "mcp__claude-in-chrome__shortcuts_execute",
-      "mcp__claude-in-chrome__upload_image",
-      "mcp__claude_ai_Asana__asana_add_task_followers",
-      "mcp__claude_ai_Asana__asana_create_goal",
-      "mcp__claude_ai_Asana__asana_create_project",
-      "mcp__claude_ai_Asana__asana_create_project_status",
-      "mcp__claude_ai_Asana__asana_create_task",
-      "mcp__claude_ai_Asana__asana_create_task_story",
-      "mcp__claude_ai_Asana__asana_delete_task",
-      "mcp__claude_ai_Asana__asana_remove_task_followers",
-      "mcp__claude_ai_Asana__asana_set_parent_for_task",
-      "mcp__claude_ai_Asana__asana_set_task_dependencies",
-      "mcp__claude_ai_Asana__asana_set_task_dependents",
-      "mcp__claude_ai_Asana__asana_update_goal",
-      "mcp__claude_ai_Asana__asana_update_goal_metric",
-      "mcp__claude_ai_Asana__asana_update_task"
+      "mcp__claude-in-chrome__upload_image"
     ],
     "ask": [
       "Bash(git branch -D:*)"
     ],
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
-  },
-  "skillOverrides": {
-    "eb005d0d93737e46": "off",
-    "natural-japanese": "off",
-    "stop-ai-slop-jp": "off"
   },
   "hooks": {
     "PreToolUse": [
@@ -403,53 +351,11 @@
     "refreshInterval": 10
   },
   "enabledPlugins": {
-    "claude-md-management@claude-plugins-official": false,
-    "frontend-design@claude-plugins-official": false,
     "feature-dev@claude-plugins-official": true,
-    "pyright-lsp@claude-plugins-official": false,
-    "typescript-lsp@claude-plugins-official": false,
-    "skill-creator@claude-plugins-official": true,
-    "chrome-devtools-mcp@claude-plugins-official": false,
-    "playwright@claude-plugins-official": false,
-    "aws-operations-toolkit@consulting-team-plugins": false,
-    "meeting-notes-processor@consulting-team-plugins": false
+    "skill-creator@claude-plugins-official": true
   },
   "outputStyle": "explanatory",
   "language": "Japanese",
-  "sandbox": {
-    "enabled": false,
-    "allowUnsandboxedCommands": true,
-    "network": {
-      "allowedDomains": [
-        "github.com",
-        "api.github.com",
-        "registry.npmjs.org",
-        "pypi.org",
-        "files.pythonhosted.org"
-      ]
-    },
-    "filesystem": {
-      "allowWrite": [
-        "/tmp"
-      ],
-      "denyWrite": [
-        "~/.bashrc",
-        "~/.zshrc",
-        "~/.ssh"
-      ],
-      "denyRead": [
-        "./.env",
-        "./secrets",
-        "./config/credentials.json",
-        "./build",
-        "~/.ssh",
-        "~/.aws/credentials"
-      ]
-    },
-    "excludedCommands": [
-      "open"
-    ]
-  },
   "askUserQuestionTimeout": "5m",
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,

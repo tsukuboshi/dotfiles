@@ -430,5 +430,6 @@ apm_modules/
 
 **/.claude/settings.local.json
 
-# Machine-local overrides such as ~/.zshrc.local, which dotfiles links but keeps out of git
+# Machine-local overrides such as ~/.zshrc.local and genai/settings.local.json, which dotfiles links or loads but keeps out of git
 *.local
+*.local.*
