@@ -450,7 +450,7 @@
       "open"
     ]
   },
-  "askUserQuestionTimeout": "10m",
+  "askUserQuestionTimeout": "5m",
   "remoteControlAtStartup": true,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true
