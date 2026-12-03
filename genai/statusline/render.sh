@@ -68,6 +68,22 @@ pct_int=${used_pct%%.*}
 pct_int=${pct_int:-0}
 current_time=$(date +%s)
 
+# Copy the rate limits to a file, for scripts that never see this input, such
+# as a skill that checks how much of the 7-day limit is left. Only input that
+# has them is written, so a Team/Enterprise session, which has none, keeps
+# what a Pro/Max session wrote. jq runs before the file is opened and mv
+# replaces it whole, so a reader never sees a half-written file.
+if [[ -n "${five_hour_pct}${seven_day_pct}" ]]; then
+	rate_limits_file="${CLAUDE_RATE_LIMITS_FILE:-${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/rate-limits.json}"
+	rate_limits_json=$(jq -c --argjson now "${current_time}" '{
+	  five_hour: .rate_limits.five_hour, seven_day: .rate_limits.seven_day, updated_at: $now
+	}' <<<"${input}" 2>/dev/null)
+	if [[ -n "${rate_limits_json}" ]]; then
+		{ printf '%s\n' "${rate_limits_json}" >"${rate_limits_file}.$$" &&
+			mv -f "${rate_limits_file}.$$" "${rate_limits_file}"; } 2>/dev/null
+	fi
+fi
+
 # Append one metric block to global $out: " │ <icon><label> <color><pie> <value><RST>[ <reset>]"
 # Color/pie are derived from $pct_for_color (integer 0-100);
 # $value_text is the user-visible suffix (e.g. "42%").

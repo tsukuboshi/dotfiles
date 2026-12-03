@@ -9,6 +9,8 @@ set -u
 root=$(git rev-parse --show-toplevel) || exit 1
 STATUSLINE_DIR="${root}/genai/statusline"
 WORK=$(mktemp -d)
+# render.sh copies the rate limits here, so the cases never touch ~/.claude.
+export CLAUDE_RATE_LIMITS_FILE="${WORK}/rate-limits.json"
 FAILED=0
 PASSED=0
 
@@ -116,6 +118,13 @@ if [[ "${RAW}" == "🤖"$'\033[33m'"Claude Fable 5"* ]]; then
 else
 	fail "render: a Fable model is shown in yellow" "got '${RAW}'"
 fi
+got=$(jq -r --argjson n "${now}" '"\(.five_hour.used_percentage) \(.five_hour.resets_at) \(.seven_day.used_percentage) \(.seven_day.resets_at) \(.updated_at >= $n)"' "${CLAUDE_RATE_LIMITS_FILE}" 2>&1)
+expect_eq "render: the rate limits are copied to a file for scripts" \
+	"30.2 $((now + 5430)) 100 $((now + 95430)) true" "${got}"
+
+render '{"model": {"display_name": "x"}}'
+got=$(jq -r '.seven_day.used_percentage' "${CLAUDE_RATE_LIMITS_FILE}" 2>&1)
+expect_eq "render: input without rate limits keeps the last file" "100" "${got}"
 
 render '{"model": {"display_name": "FABLE"}, "effort": {"level": "low"}}'
 if [[ "${RAW}" == "🤖"$'\033[33m'"FABLE"$'\033[0m'" │ 🧠low"* ]]; then
