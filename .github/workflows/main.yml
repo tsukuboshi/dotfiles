@@ -155,7 +155,6 @@ jobs:
           genai/setup.sh -a codex -l
           genai/setup.sh -a kiro -l
           runtime/setup.sh -l
-          multiplexer/setup.sh
           editor/setup.sh -l
           sleepwatcher/setup.sh -s
           sleepwatcher/setup.sh -w

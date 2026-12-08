@@ -279,16 +279,6 @@
     ],
     "SessionStart": [
       {
-        "matcher": "^(startup|resume|clear|compact|fork)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/dotfiles/genai/hooks/herdr-agent-state.sh session",
-            "timeout": 10
-          }
-        ]
-      },
-      {
         "matcher": "^(startup|resume|clear)$",
         "hooks": [
           {
@@ -335,11 +325,6 @@
     "UserPromptSubmit": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "bash ~/dotfiles/genai/hooks/herdr-tab-title.sh",
-            "timeout": 5
-          },
           {
             "type": "command",
             "command": "bash ~/dotfiles/genai/hooks/agent-state.sh run",

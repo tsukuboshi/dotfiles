@@ -84,9 +84,8 @@ else
 		"got $(ls -ld "${HOME}/.codex/config.toml" 2>&1 || true)"
 fi
 
-# runtime/setup.sh -l, multiplexer/setup.sh and editor/setup.sh -l.
+# runtime/setup.sh -l and editor/setup.sh -l.
 expect_link "${HOME}/.config/mise/config.toml" "${root}/runtime/config.toml"
-expect_link "${HOME}/.config/herdr/config.toml" "${root}/multiplexer/config.toml"
 expect_link "${HOME}/Library/Application Support/Code/User/settings.json" "${root}/editor/settings.json"
 
 # sleepwatcher/setup.sh -s and -w write scripts that toggle Bluetooth.

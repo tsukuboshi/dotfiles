@@ -2,7 +2,7 @@
 # Feed fixed hook inputs to the guard hooks and check each decision.
 # The guards fail closed or open depending on small details of their input,
 # so a refactor that changes a decision should fail here instead of in a
-# session. Hooks with side effects (notifications, herdr) are not covered.
+# session. Hooks with side effects (notifications) are not covered.
 # Usage: bash .github/scripts/test-guard-hooks.sh
 
 # Each case builds its input inline with "$(...)" so it reads on one line.
