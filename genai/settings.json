@@ -155,7 +155,6 @@
       "Bash(git restore:*)",
       "Bash(git reset --hard:*)",
       "Bash(docker push:*)",
-      "Bash(git push:*)",
       "Bash(cdk deploy:*)",
       "Bash(terraform apply:*)",
       "Bash(cdk destroy:*)",
@@ -178,7 +177,8 @@
       "mcp__claude-in-chrome__upload_image"
     ],
     "ask": [
-      "Bash(git branch -D:*)"
+      "Bash(git branch -D:*)",
+      "Bash(git push:*)"
     ],
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
@@ -201,6 +201,10 @@
           {
             "type": "command",
             "command": "bash ~/dotfiles/genai/hooks/pre-commit-fmt.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/git-push-guard.sh"
           }
         ]
       },

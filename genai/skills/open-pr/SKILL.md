@@ -47,9 +47,12 @@ git branch --contains 上記で取得したハッシュ --merged COMPARE_BRANCH
 git fetch origin COMPARE_BRANCH 2>/dev/null; echo "LOCAL=$(git rev-parse COMPARE_BRANCH)"; echo "REMOTE=$(git rev-parse --verify --quiet origin/COMPARE_BRANCH)"
 ```
 
-- `REMOTE=` が空の場合（リモートブランチが存在しない）: ユーザーに `git push -u origin COMPARE_BRANCH` の実行を促して中断
-- LOCAL ≠ REMOTE の場合: ローカルに未プッシュのコミットがある旨を伝え、`git push` の実行を促して中断
+- `REMOTE=` が空の場合（リモートブランチが存在しない）: `git push -u origin COMPARE_BRANCH` を実行して続行
+- LOCAL ≠ REMOTE の場合: ローカルに未プッシュのコミットがある旨を伝え、`git push origin COMPARE_BRANCH` を実行して続行
 - LOCAL = REMOTE の場合: そのまま続行
+
+push のたびにユーザーの確認が出ます。
+ユーザーが拒否したとき、または `git-push-guard.sh` が拒否したとき（force push が要る、`COMPARE_BRANCH` が既定ブランチ、など）は、必要なコマンドをユーザーに提示して中断してください。
 
 # コミット履歴とベースブランチとの差分確認
 

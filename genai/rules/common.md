@@ -15,6 +15,8 @@
 
 スクリプトに書いたこれらのコマンドも、編集時とコミット前の hook が ast-grep で検出する。
 
+push は、既定ブランチ以外のブランチへの通常の push に限り Claude が実行する。`git push -u <remote> <ブランチ>` の形で remote とブランチを明示し、単独のコマンドとして実行する。実行のたびにユーザーの確認が出る。
+force push、リモートブランチの削除、既定ブランチへの push はユーザー自身が実行し、Claude は実行するコマンドを提示する（`git-push-guard.sh` が拒否する）。
 rebase や amend の後にユーザーへ force push を依頼するときも、`git push --force-with-lease --force-if-includes` を提示する。
 `--force-with-lease` はリモートのブランチがリモート追跡ブランチと一致する場合だけ上書きし、他者が先に push したコミットを消さない。
 ただし IDE などがバックグラウンドで fetch するとリモート追跡ブランチが黙って最新になり、このチェックが素通りする。

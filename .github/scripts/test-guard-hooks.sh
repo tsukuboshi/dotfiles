@@ -236,5 +236,116 @@ printf '{"permissions": {"defaultMode": "bypassPermissions"}}\n' >"${settings_fi
 expect_silent "config: policy settings pass because they cannot be blocked" "${G}" \
 	"$(jq -cn --arg f "${settings_file}" '{source: "policy_settings", file_path: $f}')"
 
+# git-push-guard.sh
+# A throwaway repository on main with a feature branch. Its origin/HEAD names
+# develop, so the guard has a default branch to resolve besides main and
+# master. Left to the OS to clear, like XDG_STATE_HOME above.
+G=git-push-guard.sh
+push_repo=$(mktemp -d)
+git -C "${push_repo}" init -q -b main
+git -C "${push_repo}" -c user.name=test -c user.email=test@example.com \
+	commit -q --allow-empty -m init
+git -C "${push_repo}" branch feature
+git -C "${push_repo}" remote add origin https://example.com/repo.git
+git -C "${push_repo}" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
+# A remote whose pushes go somewhere other than where it fetches from, one
+# that mirrors every ref, and an alias that runs push under another name.
+git -C "${push_repo}" remote add other https://example.com/repo.git
+git -C "${push_repo}" config remote.other.pushurl https://example.net/elsewhere.git
+git -C "${push_repo}" remote add mirrored https://example.com/repo.git
+git -C "${push_repo}" config remote.mirrored.mirror true
+git -C "${push_repo}" config alias.up push
+
+# push_input <command> [cwd]
+push_input() {
+	jq -cn --arg c "$1" --arg d "${2:-${push_repo}}" \
+		'{hook_event_name: "PreToolUse", tool_name: "Bash", cwd: $d, tool_input: {command: $c}}'
+}
+
+# Commands without git and push pass untouched.
+expect_silent "push: other git commands pass" "${G}" "$(push_input 'git status')"
+expect_silent "push: a search for push without git passes" "${G}" "$(push_input 'grep -rn push .')"
+
+# A plain push of a feature branch goes to the user.
+expect_pretool "push: a feature branch asks" "${G}" "$(push_input 'git push -u origin feature')" ask
+expect_pretool "push: a feature refspec asks" "${G}" "$(push_input 'git push origin feature:feature')" ask
+expect_pretool "push: HEAD onto a feature branch asks" "${G}" "$(push_input 'git push origin HEAD:feature')" ask
+expect_pretool "push: git -C asks, since the ask rule does not match it" "${G}" \
+	"$(push_input "git -C ${push_repo} push origin feature" /)" ask
+expect_pretool "push: a trailing 2>&1 asks" "${G}" "$(push_input 'git push origin feature 2>&1')" ask
+expect_pretool "push: --follow-tags asks" "${G}" "$(push_input 'git push --follow-tags origin feature')" ask
+
+# A command the guard cannot read as a plain push goes to the user, unless
+# its unquoted text names a force push, a deletion or a default branch.
+expect_pretool "push: a commit message that mentions git push asks" "${G}" \
+	"$(push_input 'git commit -m "mention git push --force to main here"')" ask
+expect_pretool "push: a heredoc that mentions git push asks" "${G}" \
+	"$(push_input $'git commit -F - <<\'EOF\'\nfix git push --force to main\nEOF')" ask
+expect_pretool "push: a log search for push asks" "${G}" "$(push_input 'git log | grep push')" ask
+expect_pretool "push: another tool's -d in the same line asks" "${G}" \
+	"$(push_input 'shfmt -d a.sh && git log --grep push')" ask
+expect_pretool "push: a quoted argument asks" "${G}" "$(push_input 'git push origin "feature"')" ask
+expect_pretool "push: a cd before the push asks" "${G}" \
+	"$(push_input "cd ${push_repo} && git push origin feature")" ask
+expect_pretool "push: a path to git asks" "${G}" "$(push_input '/usr/bin/git push origin feature')" ask
+expect_pretool "push: a push hidden in bash -c asks" "${G}" \
+	"$(push_input 'bash -c "git push -f origin main"')" ask
+expect_pretool "push: an alias for push asks" "${G}" "$(push_input 'git up origin feature')" ask
+expect_pretool "push: a path to git with --force is denied" "${G}" \
+	"$(push_input '/usr/bin/git push --force origin feature')" deny
+expect_pretool "push: a global option before a push to main is denied" "${G}" \
+	"$(push_input 'git --no-pager push origin main')" deny
+expect_pretool "push: an inline alias pushing to main is denied" "${G}" \
+	"$(push_input 'git -c alias.x=push x origin main')" deny
+expect_pretool "push: an alias pushing to main is denied" "${G}" "$(push_input 'git up origin main')" deny
+expect_pretool "push: a compound command reaching main is denied" "${G}" \
+	"$(push_input 'git push origin feature && git push origin main')" deny
+
+# Default branches, under any name git resolves to them.
+expect_pretool "push: the default branch from origin/HEAD is denied" "${G}" \
+	"$(push_input 'git push origin develop')" deny
+expect_pretool "push: main is denied" "${G}" "$(push_input 'git push origin main')" deny
+expect_pretool "push: master is denied" "${G}" "$(push_input 'git push origin master')" deny
+expect_pretool "push: a full ref to main is denied" "${G}" \
+	"$(push_input 'git push origin refs/heads/main')" deny
+expect_pretool "push: heads/main is denied" "${G}" "$(push_input 'git push origin heads/main')" deny
+expect_pretool "push: a refspec onto main is denied" "${G}" \
+	"$(push_input 'git push origin feature:main')" deny
+expect_pretool "push: a refspec onto heads/main is denied" "${G}" \
+	"$(push_input 'git push origin feature:heads/main')" deny
+expect_pretool "push: HEAD on main is denied" "${G}" "$(push_input 'git push origin HEAD')" deny
+expect_pretool "push: @ on main is denied" "${G}" "$(push_input 'git push origin @')" deny
+expect_pretool "push: a revision expression is denied" "${G}" "$(push_input 'git push origin main~0')" deny
+
+# A push must name its remote and branch, since push.default, remote.*.push
+# and the upstream otherwise pick the target.
+expect_pretool "push: no remote is denied" "${G}" "$(push_input 'git push')" deny
+expect_pretool "push: no refspec is denied" "${G}" "$(push_input 'git push origin')" deny
+
+# Remotes.
+expect_pretool "push: a URL as the remote is denied" "${G}" \
+	"$(push_input 'git push https://example.net/x.git feature')" deny
+expect_pretool "push: an unknown remote is denied" "${G}" "$(push_input 'git push upstream feature')" deny
+expect_pretool "push: a remote with another push URL is denied" "${G}" \
+	"$(push_input 'git push other feature')" deny
+expect_pretool "push: a mirroring remote is denied" "${G}" "$(push_input 'git push mirrored feature')" deny
+
+# Rewriting or deleting remote history.
+expect_pretool "push: --force is denied" "${G}" "$(push_input 'git push --force origin feature')" deny
+expect_pretool "push: -f is denied" "${G}" "$(push_input 'git push -f origin feature')" deny
+expect_pretool "push: -f inside a short option group is denied" "${G}" \
+	"$(push_input 'git push -uf origin feature')" deny
+expect_pretool "push: --force-with-lease is denied" "${G}" \
+	"$(push_input 'git push --force-with-lease --force-if-includes origin feature')" deny
+expect_pretool "push: a + refspec is denied" "${G}" "$(push_input 'git push origin +feature')" deny
+expect_pretool "push: a delete refspec is denied" "${G}" "$(push_input 'git push origin :feature')" deny
+expect_pretool "push: --delete is denied" "${G}" "$(push_input 'git push --delete origin feature')" deny
+expect_pretool "push: --mirror is denied" "${G}" "$(push_input 'git push --mirror origin')" deny
+expect_pretool "push: an unknown option is denied" "${G}" \
+	"$(push_input 'git push --receive-pack=x origin feature')" deny
+
+expect_pretool "push: a push outside a repository is denied" "${G}" \
+	"$(push_input 'git push origin feature' /)" deny
+expect_pretool "push: unreadable input is denied" "${G}" 'not json' deny
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))
