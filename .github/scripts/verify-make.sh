@@ -57,6 +57,7 @@ expect_link "${HOME}/.claude/CLAUDE.md" "${G}/AGENTS.md"
 expect_link "${HOME}/.claude/settings.json" "${G}/settings.json"
 expect_dir_links "${HOME}/.claude/skills" "${G}/skills" '*/'
 expect_dir_links "${HOME}/.claude/rules" "${G}/rules" '*'
+expect_dir_links "${HOME}/.claude/agents" "${G}/agents" '*.md'
 expect_link "${HOME}/.codex/AGENTS.md" "${G}/AGENTS.md"
 expect_dir_links "${HOME}/.codex/skills" "${G}/skills" '*/'
 expect_dir_links "${HOME}/.codex/rules" "${G}/rules" '*'

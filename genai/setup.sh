@@ -139,6 +139,17 @@ link_agent_config() {
 		ln -fsvn "${SCRIPT_DIR}/${main_settings_filename}" "${agents_dir}/${main_settings_filename}"
 	else
 		ln -fsvn "${SCRIPT_DIR}/${main_settings_filename}" "${config_path}/${main_settings_filename}"
+		# Claude Code reads subagent definitions from ~/.claude/agents/.
+		local agents_dir="${config_path}/agents"
+		if [[ ! -d "${agents_dir}" ]]; then
+			printf "\033[1;33m⚠ Directory does not exist. Creating: %s\033[0m\n" "${agents_dir}"
+			mkdir -p "${agents_dir}"
+		fi
+		for file in "${SCRIPT_DIR}"/agents/*.md; do
+			if [[ -f "${file}" ]]; then
+				ln -fsvn "${file}" "${agents_dir}"
+			fi
+		done
 	fi
 	for dir in "${SCRIPT_DIR}"/skills/*/; do
 		if [[ -d "${dir}" ]]; then
