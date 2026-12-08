@@ -2,19 +2,20 @@
   "name": "kiro_default",
   "description": "Default agent for Kiro CLI with hooks and tool settings",
   "tools": [
-    "read",
-    "write",
-    "shell",
-    "use_aws",
+    "code",
+    "glob",
+    "grep",
     "introspect",
     "knowledge",
-    "grep",
-    "glob",
-    "code",
+    "read",
+    "shell",
     "subagent",
     "todo_list",
+    "use_aws",
+    "web",
     "web_fetch",
-    "web_search"
+    "web_search",
+    "write"
   ],
   "allowedTools": [
     "read",
@@ -91,23 +92,151 @@
       ]
     }
   },
-  "hooks": {
-    "preToolUse": [
-      {
-        "matcher": "shell",
-        "command": "bash ~/dotfiles/genai/hooks/pre-commit-fmt.sh"
-      }
-    ],
-    "postToolUse": [
-      {
-        "matcher": "write",
+  "hooks": [
+    {
+      "name": "postToolUse-0",
+      "trigger": "postToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
         "command": "bash ~/dotfiles/genai/hooks/post-edit-fmt.sh"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "preToolUse-0",
+      "trigger": "preToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "bash ~/dotfiles/genai/hooks/pre-commit-fmt.sh"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "stop-0",
+      "trigger": "stop",
+      "action": {
+        "type": "command",
+        "command": "bash ~/dotfiles/genai/hooks/stop-notify.sh"
+      },
+      "timeout": 10
+    }
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "basename*",
+          "cat*",
+          "cut*",
+          "date*",
+          "diff*",
+          "dirname*",
+          "echo*",
+          "export*",
+          "file*",
+          "find*",
+          "git add*",
+          "git branch*",
+          "git checkout*",
+          "git cherry-pick*",
+          "git clone*",
+          "git commit*",
+          "git diff*",
+          "git fetch*",
+          "git log*",
+          "git merge*",
+          "git pull*",
+          "git push*",
+          "git rebase*",
+          "git remote*",
+          "git reset*",
+          "git revert*",
+          "git show*",
+          "git stash*",
+          "git status*",
+          "git tag*",
+          "grep*",
+          "head*",
+          "jq*",
+          "ls*",
+          "od*",
+          "open*",
+          "printf*",
+          "sort*",
+          "tail*",
+          "tee*",
+          "tr*",
+          "uniq*",
+          "wc*",
+          "xargs*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "rm*",
+          "git clean*",
+          "git checkout*",
+          "git restore*",
+          "git reset --hard*",
+          "git branch -D*",
+          "docker push*",
+          "git push*",
+          "cdk deploy*",
+          "terraform apply*",
+          "cdk destroy*",
+          "terraform destroy*"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "web_fetch",
+        "match": [
+          "*aws.amazon.com*",
+          "*code.claude.com*",
+          "*dev.classmethod.jp*",
+          "*developer.hashicorp.com*",
+          "*docs.anthropic.com*",
+          "*docs.aws.amazon.com*",
+          "*docs.docker.com*",
+          "*docs.github.com*",
+          "*docs.localstack.cloud*",
+          "*docs.opensearch.org*",
+          "*docs.pydantic.dev*",
+          "*docs.python.org*",
+          "*fastapi.tiangolo.com*",
+          "*nodejs.org*",
+          "*openai.com*",
+          "*react.dev*",
+          "*www.anthropic.com*",
+          "*www.typescriptlang.org*"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "web_search",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
       }
     ],
-    "stop": [
-      {
-        "command": "bash ~/dotfiles/genai/hooks/stop-notify.sh"
-      }
+    "policies": [
+      "read-only-shell"
     ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:dcb66aff670acc1a78c7f44527428ea2860d1d44506aa161057d6a1fa05d496f",
+    "source": "sha256:766d0432d0b41090653bae48fa52e3883034dcaa9d69c44fb4e53430d8c260c5"
   }
 }
