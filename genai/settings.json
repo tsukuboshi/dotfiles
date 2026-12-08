@@ -16,8 +16,8 @@
   },
   "permissions": {
     "allow": [
-      "Glob(*)",
-      "Grep(*)",
+      "Glob",
+      "Grep",
       "Read(**)",
       "WebSearch(*)",
       "Bash(actionlint:*)",
