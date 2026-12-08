@@ -50,7 +50,7 @@ GitHub を扱うスキルは `gh` コマンドの代わりに使う。`gh` の O
 | 最新の base ブランチを作業ブランチにマージし、テスト・lint で確かめる | `merge-branch` |
 | マージ済みブランチを削除し、リモート追跡参照を整理する | `clean-branch` |
 | Issue を作成する | `open-issue` |
-| ブランチごとに子エージェントへ実装を任せ、レビュー・push・PR 作成まで進める | `delegate-branches` |
+| ブランチごとに子エージェントへ worktree で実装を任せ、レビュー・push・PR 作成まで進める | `delegate-branches` |
 | PR を作成する | `open-pr` |
 | Issue とコメントを読む | `read-issue` |
 | PR の説明・コメント・レビュー・差分を読む | `read-pr` |
