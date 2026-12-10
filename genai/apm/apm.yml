@@ -47,5 +47,16 @@ dependencies:
       registry: false
       transport: http
       url: https://knowledge-mcp.global.api.aws
+    # Credentials are read on every tool call from the file that the auth-aws
+    # skill writes, so a re-run of /auth-aws applies without a reconnect.
+    # MCP clients pass args without a shell, so bash -c expands $HOME.
+    # The server version is pinned in start.sh; raise it there by hand.
+    - name: aws-pricing
+      registry: false
+      transport: stdio
+      command: bash
+      args:
+        - -c
+        - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
 includes: auto
 scripts: {}

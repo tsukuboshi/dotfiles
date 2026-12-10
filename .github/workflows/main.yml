@@ -129,6 +129,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-statusline.sh
 
+      - name: Test the AWS Pricing MCP launcher
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-aws-pricing-mcp.sh
+
   make:
     name: Make
     runs-on: macos-latest

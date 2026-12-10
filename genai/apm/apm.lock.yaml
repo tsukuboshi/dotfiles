@@ -5505,6 +5505,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: aws-pricing
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: context7
   runtime: claude
   scope: project
@@ -5523,6 +5532,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: aws-pricing
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: context7
   runtime: codex
   scope: project
@@ -5541,6 +5559,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: aws-pricing
+  runtime: kiro
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: context7
   runtime: kiro
   scope: project
@@ -5550,6 +5577,7 @@ deployments:
   content_hash: null
 mcp_servers:
 - aws-knowledge
+- aws-pricing
 - context7
 mcp_configs:
   aws-knowledge:
@@ -5557,6 +5585,14 @@ mcp_configs:
     transport: http
     registry: false
     url: https://knowledge-mcp.global.api.aws
+  aws-pricing:
+    name: aws-pricing
+    transport: stdio
+    args:
+    - -c
+    - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
+    registry: false
+    command: bash
   context7:
     name: context7
     transport: stdio
@@ -5568,10 +5604,13 @@ mcp_configs:
 mcp_target_servers:
   claude:
   - aws-knowledge
+  - aws-pricing
   - context7
   codex:
   - aws-knowledge
+  - aws-pricing
   - context7
   kiro:
   - aws-knowledge
+  - aws-pricing
   - context7
