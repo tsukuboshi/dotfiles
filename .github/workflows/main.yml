@@ -133,6 +133,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-aws-pricing-mcp.sh
 
+      - name: Test the sleep grace hook
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-sleep-grace.sh
+
   make:
     name: Make
     runs-on: macos-latest
