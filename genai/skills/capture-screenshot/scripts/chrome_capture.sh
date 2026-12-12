@@ -36,10 +36,10 @@ on run argv
     set w to first window whose id is wid
     set index of w to 1
     set polls to 0
-    set front to false
+    set isFront to false
     repeat 40 times
       if frontmost and (id of window 1) is wid then
-        set front to true
+        set isFront to true
         exit repeat
       end if
       delay 0.05
@@ -48,7 +48,7 @@ on run argv
     delay 0.3
     set b to bounds of w
   end tell
-  return (item 1 of b as text) & "," & (item 2 of b) & "," & (item 3 of b) & "," & (item 4 of b) & "," & front & "," & (polls * 50)
+  return (item 1 of b as text) & "," & (item 2 of b) & "," & (item 3 of b) & "," & (item 4 of b) & "," & isFront & "," & (polls * 50)
 end run
 AS
 )
