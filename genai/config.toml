@@ -27,7 +27,7 @@ timeout = 10
 
 [[hooks.Stop.hooks]]
 type = "command"
-command = "bash ~/dotfiles/genai/hooks/stop-notify.sh"
+command = "bash ~/dotfiles/genai/hooks/toast-notify.sh"
 timeout = 10
 
 [tui]

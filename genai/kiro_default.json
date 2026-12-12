@@ -118,7 +118,7 @@
       "trigger": "stop",
       "action": {
         "type": "command",
-        "command": "bash ~/dotfiles/genai/hooks/stop-notify.sh"
+        "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
       },
       "timeout": 10
     }

@@ -254,7 +254,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ~/dotfiles/genai/hooks/stop-notify.sh"
+            "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
           },
           {
             "type": "command",
