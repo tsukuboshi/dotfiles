@@ -226,6 +226,15 @@
             "command": "bash ~/dotfiles/genai/hooks/chrome-tool-guard.sh"
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion|ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [

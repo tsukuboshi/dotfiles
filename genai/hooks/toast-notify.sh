@@ -1,7 +1,12 @@
 #!/bin/bash
-# Stop, StopFailure and Notification hook: Send a toast notification when the
-# agent finishes, stops with an error or waits for approval, titled with an
-# emoji for that type and subtitled with the repository and branch of cwd.
+# Stop, StopFailure, Notification and PreToolUse hook: Send a toast notification
+# only when a human must reply, that is when the agent finishes, stops with an
+# error, waits for approval, or asks a question (AskUserQuestion) or for plan
+# approval (ExitPlanMode), titled with an emoji for that type and subtitled
+# with the repository and branch of cwd. A Stop with background tasks or
+# session crons notifies nothing, since the session resumes by itself, and so
+# does a PreToolUse for any other tool. It prints nothing and exits 0, so it
+# never affects a tool call.
 # Supports Claude Code, Codex CLI and Kiro, which send fewer fields.
 
 INPUT=$(cat)
@@ -29,21 +34,25 @@ fi
 [[ "${STOP_HOOK_ACTIVE}" == "true" ]] && exit 0
 
 # Skip notification for sub-agent completion, but not for a sub-agent waiting
-# for approval, which still needs a human
-[[ -n "${AGENT_ID}" && "${HOOK_EVENT}" != "Notification" ]] && exit 0
+# for approval or an answer, which still needs a human
+[[ -n "${AGENT_ID}" && ("${HOOK_EVENT}" == "Stop" || "${HOOK_EVENT}" == "StopFailure") ]] && exit 0
 
 # Skip if terminal-notifier is not installed
 command -v terminal-notifier &>/dev/null || exit 0
 
-# Notification type: Codex and Kiro send none of these fields, so their
-# turns end as done.
+# Notification type, or "skip" when no human is needed. Codex and Kiro send
+# none of these fields, so their turns end as done.
 KIND=$(jq -r '
   if .hook_event_name == "Notification" then "approval"
   elif .hook_event_name == "StopFailure" then "error"
-  elif (.background_tasks | type) == "array" and (.background_tasks | length) > 0 then "background"
+  elif .hook_event_name == "PreToolUse" and .tool_name == "AskUserQuestion" then "question"
+  elif .hook_event_name == "PreToolUse" and .tool_name == "ExitPlanMode" then "plan"
+  elif .hook_event_name == "PreToolUse" then "skip"
+  elif [.background_tasks, .session_crons] | any(type == "array" and length > 0) then "skip"
   else "done" end' <<<"${INPUT}" || true)
 
 case "${KIND}" in
+skip) exit 0 ;;
 approval)
 	ICON="🔔"
 	MESSAGE_FILTER='.message // empty'
@@ -54,10 +63,15 @@ error)
 	MESSAGE_FILTER='.error // empty | "Stopped with error: \(.)"'
 	FALLBACK="Stopped with error"
 	;;
-background)
-	ICON="⏳"
-	MESSAGE_FILTER='.last_assistant_message // empty'
-	FALLBACK="Task completed"
+question)
+	ICON="❓"
+	MESSAGE_FILTER='.tool_input.questions[0].question // empty'
+	FALLBACK="Waiting for your answer"
+	;;
+plan)
+	ICON="📋"
+	MESSAGE_FILTER='empty'
+	FALLBACK="Waiting for plan approval"
 	;;
 *)
 	KIND="done"

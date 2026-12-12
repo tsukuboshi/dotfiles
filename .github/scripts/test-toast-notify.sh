@@ -108,14 +108,25 @@ expect_notice "stopped with error" "⚠️ Claude Code" "Stopped with error: rat
 run_hook '{"hook_event_name":"StopFailure"}'
 expect_notice "stopped with an unknown error" "⚠️ Claude Code" "Stopped with error"
 
-run_hook '{"hook_event_name":"Stop","last_assistant_message":"Started the build","background_tasks":[{"id":"b1"}]}'
-expect_notice "background tasks running" "⏳ Claude Code" "Started the build"
-
-run_hook '{"hook_event_name":"Stop","last_assistant_message":"Done","background_tasks":[]}'
-expect_notice "no background tasks" "✅ Claude Code" "Done"
+run_hook '{"hook_event_name":"Stop","last_assistant_message":"Done","background_tasks":[],"session_crons":[]}'
+expect_notice "no background tasks or crons" "✅ Claude Code" "Done"
 
 run_hook '{"hook_event_name":"Stop"}'
 expect_notice "done without a message" "✅ Claude Code" "Task completed"
+
+# A question or a plan before the tool runs waits for a human.
+run_hook '{"hook_event_name":"PreToolUse","tool_name":"AskUserQuestion","tool_input":{"questions":[{"question":"Which branch?"},{"question":"Second?"}]}}'
+expect_notice "question" "❓ Claude Code" "Which branch?"
+
+run_hook '{"hook_event_name":"PreToolUse","tool_name":"AskUserQuestion","tool_input":{}}'
+expect_notice "question without questions" "❓ Claude Code" "Waiting for your answer"
+
+run_hook '{"hook_event_name":"PreToolUse","tool_name":"ExitPlanMode","tool_input":{"plan":"# Plan"}}'
+expect_notice "plan" "📋 Claude Code" "Waiting for plan approval"
+
+# Output from a PreToolUse hook could steer the tool call, so it prints none.
+out=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"ExitPlanMode"}' | bash "${HOOK}" 2>/dev/null)
+expect_eq "plan: no output" "" "${out}"
 
 # Codex and Kiro send none of the fields above, so they show as done.
 run_hook '{"hook_event_name":"Stop","turn_id":"t1","last_assistant_message":"Fixed it"}'
@@ -128,6 +139,9 @@ expect_notice "no event name" "✅ Claude Code" "Kiro finished"
 long=$(printf 'x%.0s' {1..250})
 run_hook "{\"last_assistant_message\":\"${long}\"}"
 expect_notice "long message" "✅ Claude Code" "${long:0:200}"
+
+run_hook "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"AskUserQuestion\",\"tool_input\":{\"questions\":[{\"question\":\"${long}\"}]}}"
+expect_notice "long question" "❓ Claude Code" "${long:0:200}"
 
 # 3. Inputs that notify nothing.
 run_hook '{"hook_event_name":"Stop","agent_id":"a1","last_assistant_message":"sub"}'
@@ -143,6 +157,27 @@ expect_eq "subagent error: not notified" no "${got}"
 # A subagent waiting for approval still needs a human.
 run_hook '{"hook_event_name":"Notification","agent_id":"a1","message":"Approve Bash"}'
 expect_notice "subagent approval" "🔔 Claude Code" "Approve Bash"
+
+run_hook '{"hook_event_name":"PreToolUse","agent_id":"a1","tool_name":"AskUserQuestion","tool_input":{"questions":[{"question":"Which file?"}]}}'
+expect_notice "subagent question" "❓ Claude Code" "Which file?"
+
+# The session resumes by itself when its background tasks finish.
+run_hook '{"hook_event_name":"Stop","last_assistant_message":"Started the build","background_tasks":[{"id":"b1"}]}'
+expect_eq "background tasks running: exit code" 0 "${RC}"
+got=$(notified)
+expect_eq "background tasks running: not notified" no "${got}"
+
+# A scheduled wake-up resumes the session too.
+run_hook '{"hook_event_name":"Stop","last_assistant_message":"Waiting","session_crons":[{"id":"c1"}]}'
+expect_eq "session crons: exit code" 0 "${RC}"
+got=$(notified)
+expect_eq "session crons: not notified" no "${got}"
+
+# Any other tool runs without a human.
+run_hook '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}'
+expect_eq "other tool: exit code" 0 "${RC}"
+got=$(notified)
+expect_eq "other tool: not notified" no "${got}"
 
 run_hook '{"hook_event_name":"Stop","stop_hook_active":true}'
 expect_eq "stop hook active: exit code" 0 "${RC}"
@@ -218,8 +253,12 @@ g=$(group_of "{\"hook_event_name\":\"Stop\",\"turn_id\":\"t1\",\"cwd\":\"${WORK}
 expect_eq "group: codex" "codex:detached:${hash}:done" "${g}"
 g=$(group_of "{\"hook_event_name\":\"StopFailure\",\"cwd\":\"${WORK}/plain\"}")
 expect_eq "group: not a repository" "claude-code:plain:error" "${g}"
-g=$(group_of '{"hook_event_name":"Stop","background_tasks":[1]}')
-expect_eq "group: no cwd" "claude-code:background" "${g}"
+g=$(group_of '{"hook_event_name":"Stop"}')
+expect_eq "group: no cwd" "claude-code:done" "${g}"
+g=$(group_of "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"AskUserQuestion\",\"cwd\":\"${WORK}/alpha\"}")
+expect_eq "group: question" "claude-code:alpha:main:question" "${g}"
+g=$(group_of "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"ExitPlanMode\",\"cwd\":\"${WORK}/alpha\"}")
+expect_eq "group: plan" "claude-code:alpha:main:plan" "${g}"
 
 # 6. In VS Code, clicking the toast raises the window of the session's
 # repository by its title with osascript, rather than opening the folder with

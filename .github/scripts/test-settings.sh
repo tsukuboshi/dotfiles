@@ -49,5 +49,15 @@ for config in "${CONFIGS[@]}"; do
 	((refs > 0)) || fail "${config} calls scripts as ~/dotfiles/<path>" "no such reference found"
 done
 
+# toast-notify.sh notifies a question or a plan only when it runs before
+# those tools, which nothing else would catch going missing.
+if jq -e '.hooks.PreToolUse[] | select(.matcher == "AskUserQuestion|ExitPlanMode")
+  | .hooks[] | select(.command == "bash ~/dotfiles/genai/hooks/toast-notify.sh")' \
+	genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json runs toast-notify.sh before AskUserQuestion and ExitPlanMode" "no such PreToolUse hook"
+fi
+
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))
