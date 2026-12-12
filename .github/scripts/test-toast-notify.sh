@@ -22,7 +22,7 @@ printf '%s\n' "$@" >"${NOTIFIER_STUB_LOG}"
 EOF
 chmod +x "${NOTIFIER_DIR}/terminal-notifier"
 PATH="${NOTIFIER_DIR}:${PATH}"
-unset TERM_PROGRAM
+unset TERM_PROGRAM CLAUDE_PROJECT_DIR
 
 pass() {
 	PASSED=$((PASSED + 1))
@@ -220,6 +220,103 @@ g=$(group_of "{\"hook_event_name\":\"StopFailure\",\"cwd\":\"${WORK}/plain\"}")
 expect_eq "group: not a repository" "claude-code:plain:error" "${g}"
 g=$(group_of '{"hook_event_name":"Stop","background_tasks":[1]}')
 expect_eq "group: no cwd" "claude-code:background" "${g}"
+
+# 6. In VS Code, clicking the toast opens the session's repository with the
+# code CLI, so its window comes to the front. A fake code logs its arguments,
+# and the tools dir lets a PATH leave out the real code.
+CODE_DIR="${WORK}/code-bin"
+export CODE_STUB_LOG="${WORK}/code.log"
+mkdir -p "${CODE_DIR}"
+cat >"${CODE_DIR}/code" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$@" >"${CODE_STUB_LOG}"
+EOF
+chmod +x "${CODE_DIR}/code"
+TOOLS_DIR="${WORK}/tools-bin"
+mkdir -p "${TOOLS_DIR}"
+for tool in cat jq git head basename dirname; do
+	tool_path=$(command -v "${tool}") || exit 1
+	ln -s "${tool_path}" "${TOOLS_DIR}/${tool}"
+done
+
+# run_click <term program> <path> <project dir> <input>
+# Runs the hook with those TERM_PROGRAM, PATH and CLAUDE_PROJECT_DIR.
+run_click() {
+	[[ -e "${NOTIFIER_STUB_LOG}" ]] && mv "${NOTIFIER_STUB_LOG}" "${WORK}/notifier.old"
+	printf '%s' "$4" | TERM_PROGRAM=$1 PATH=$2 CLAUDE_PROJECT_DIR=$3 "${BASH}" "${HOOK}" >/dev/null 2>&1
+	RC=$?
+}
+
+# clicked
+# Runs the last call's -execute command as terminal-notifier does, under
+# /bin/sh with a minimal PATH, and prints the arguments code got.
+clicked() {
+	local command
+	command=$(arg -execute)
+	[[ -n "${command}" ]] || return 0
+	[[ -e "${CODE_STUB_LOG}" ]] && mv "${CODE_STUB_LOG}" "${WORK}/code.old"
+	PATH=/usr/bin:/bin /bin/sh -c "${command}" >/dev/null 2>&1
+	[[ -e "${CODE_STUB_LOG}" ]] && cat "${CODE_STUB_LOG}"
+}
+
+VSCODE_PATH="${CODE_DIR}:${NOTIFIER_DIR}:${TOOLS_DIR}"
+alpha_top=$(git -C "${WORK}/alpha" rev-parse --show-toplevel)
+
+run_click vscode "${VSCODE_PATH}" "${WORK}/alpha/sub/dir" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
+expect_eq "click: exit code" 0 "${RC}"
+got=$(clicked)
+expect_eq "click: opens the repository" "${alpha_top}" "${got}"
+got=$(arg -activate)
+expect_eq "click: still activates VS Code" "com.microsoft.VSCode" "${got}"
+
+# A subagent in a worktree still targets the window the session started in.
+run_click vscode "${VSCODE_PATH}" "${WORK}/alpha" "{\"hook_event_name\":\"Notification\",\"agent_id\":\"a1\",\"cwd\":\"${WORK}/alpha-feature\"}"
+got=$(clicked)
+expect_eq "click: worktree opens the project dir" "${alpha_top}" "${got}"
+
+# Codex and Kiro set no CLAUDE_PROJECT_DIR, so cwd is used.
+feature_top=$(git -C "${WORK}/alpha-feature" rev-parse --show-toplevel)
+run_click vscode "${VSCODE_PATH}" "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha-feature\"}"
+got=$(clicked)
+expect_eq "click: no project dir opens cwd's repository" "${feature_top}" "${got}"
+
+run_click vscode "${VSCODE_PATH}" "${WORK}/missing" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
+got=$(clicked)
+expect_eq "click: missing project dir opens cwd's repository" "${alpha_top}" "${got}"
+
+run_click vscode "${VSCODE_PATH}" "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/plain\"}"
+got=$(clicked)
+expect_eq "click: not a repository opens cwd" "${WORK}/plain" "${got}"
+
+# A path with a space and a single quote reaches code as one argument.
+odd="${WORK}/it's a repo"
+new_repo "${odd}"
+odd_top=$(git -C "${odd}" rev-parse --show-toplevel)
+run_click vscode "${VSCODE_PATH}" "${odd}" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${odd}\"}"
+got=$(clicked)
+expect_eq "click: quoted path" "${odd_top}" "${got}"
+
+# Without the code CLI, or outside VS Code, or with no directory, a click
+# only activates the app.
+run_click vscode "${NOTIFIER_DIR}:${TOOLS_DIR}" "${WORK}/alpha" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
+expect_eq "no code CLI: exit code" 0 "${RC}"
+got=$(has_flag -execute)
+expect_eq "no code CLI: no execute" no "${got}"
+got=$(arg -activate)
+expect_eq "no code CLI: activates VS Code" "com.microsoft.VSCode" "${got}"
+
+run_click iTerm.app "${VSCODE_PATH}" "${WORK}/alpha" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
+got=$(has_flag -execute)
+expect_eq "iTerm: no execute" no "${got}"
+got=$(arg -activate)
+expect_eq "iTerm: activates iTerm" "com.googlecode.iterm2" "${got}"
+
+run_click vscode "${VSCODE_PATH}" "" '{"hook_event_name":"Stop"}'
+expect_eq "no directory: exit code" 0 "${RC}"
+got=$(has_flag -execute)
+expect_eq "no directory: no execute" no "${got}"
+got=$(arg -activate)
+expect_eq "no directory: activates VS Code" "com.microsoft.VSCode" "${got}"
 
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))
