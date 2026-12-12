@@ -59,5 +59,15 @@ else
 	fail "genai/settings.json runs toast-notify.sh before AskUserQuestion and ExitPlanMode" "no such PreToolUse hook"
 fi
 
+# git-branch-guard.sh is what makes a force deletion of a branch prompt the
+# user in auto mode, where the ask rule alone goes to the classifier.
+if jq -e '.hooks.PreToolUse[] | select(.matcher == "Bash")
+  | .hooks[] | select(.command == "bash ~/dotfiles/genai/hooks/git-branch-guard.sh")' \
+	genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json runs git-branch-guard.sh before Bash" "no such PreToolUse hook"
+fi
+
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))

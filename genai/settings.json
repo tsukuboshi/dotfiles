@@ -215,6 +215,10 @@
           {
             "type": "command",
             "command": "bash ~/dotfiles/genai/hooks/git-push-guard.sh"
+          },
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/git-branch-guard.sh"
           }
         ]
       },

@@ -347,5 +347,68 @@ expect_pretool "push: an unknown option is denied" "${G}" \
 expect_pretool "push: a push outside a repository is denied" "${G}" \
 	"$(push_input 'git push origin feature' /)" deny
 expect_pretool "push: unreadable input is denied" "${G}" 'not json' deny
+
+# git-branch-guard.sh
+# A throwaway repository with an alias that force-deletes under another name.
+# Left to the OS to clear, like XDG_STATE_HOME above.
+G=git-branch-guard.sh
+branch_repo=$(mktemp -d)
+git -C "${branch_repo}" init -q -b main
+git -C "${branch_repo}" config alias.nuke 'branch -D'
+
+# branch_input <command> [cwd]
+branch_input() {
+	jq -cn --arg c "$1" --arg d "${2:-${branch_repo}}" \
+		'{hook_event_name: "PreToolUse", tool_name: "Bash", cwd: $d, tool_input: {command: $c}}'
+}
+
+expect_pretool "branch: -D asks" "${G}" "$(branch_input 'git branch -D feature')" ask
+expect_pretool "branch: git -C asks, since the ask rule does not match it" "${G}" \
+	"$(branch_input "git -C ${branch_repo} branch -D feature" /)" ask
+expect_pretool "branch: a cd before the deletion asks" "${G}" \
+	"$(branch_input "cd ${branch_repo} && git branch -D feature")" ask
+expect_pretool "branch: a path to git asks" "${G}" "$(branch_input '/usr/bin/git branch -D feature')" ask
+expect_pretool "branch: a deletion hidden in bash -c asks" "${G}" \
+	"$(branch_input "bash -c 'git branch -D feature'")" ask
+expect_pretool "branch: --delete --force asks" "${G}" \
+	"$(branch_input 'git branch --delete --force feature')" ask
+expect_pretool "branch: -d -f asks" "${G}" "$(branch_input 'git branch -d -f feature')" ask
+expect_pretool "branch: -d --force asks" "${G}" "$(branch_input 'git branch -d --force feature')" ask
+expect_pretool "branch: -df asks" "${G}" "$(branch_input 'git branch -df feature')" ask
+expect_pretool "branch: -fd asks" "${G}" "$(branch_input 'git branch -fd feature')" ask
+expect_pretool "branch: an abbreviated --del --force asks" "${G}" \
+	"$(branch_input 'git branch --del --force feature')" ask
+expect_pretool "branch: a quoted -D asks" "${G}" "$(branch_input 'git branch "-D" feature')" ask
+expect_pretool "branch: a -f closing a subshell asks" "${G}" "$(branch_input '(git branch -d -f)')" ask
+expect_pretool "branch: -D on a later line asks" "${G}" "$(branch_input $'git status\ngit branch -D feature')" ask
+expect_pretool "branch: an alias that force-deletes asks" "${G}" "$(branch_input 'git nuke feature')" ask
+
+# Deleting a merged branch, listing and creating branches pass untouched.
+expect_silent "branch: -d passes" "${G}" "$(branch_input 'git branch -d feature')"
+expect_silent "branch: listing branches passes" "${G}" "$(branch_input 'git branch')"
+expect_silent "branch: listing all branches passes" "${G}" "$(branch_input 'git branch -a')"
+expect_silent "branch: creating a branch passes" "${G}" "$(branch_input 'git branch new-name')"
+expect_silent "branch: other git commands pass" "${G}" "$(branch_input 'git status')"
+expect_silent "branch: a search for branch without git passes" "${G}" "$(branch_input 'grep -rn branch .')"
+expect_silent "branch: -D of another tool passes" "${G}" "$(branch_input 'brew list -D')"
+expect_silent "branch: -D of another git command passes" "${G}" "$(branch_input 'git diff -D')"
+expect_pretool "branch: unreadable input asks" "${G}" 'not json' ask
+
+# Without jq the guard asks on any input that mentions branch. It runs with a
+# PATH holding only cat and git, from a directory left to the OS to clear.
+no_jq_path=$(mktemp -d)
+ln -s "$(command -v cat)" "$(command -v git)" "${no_jq_path}/"
+OUTPUT=$(branch_input 'git branch -d feature' | PATH=${no_jq_path} "${BASH}" "${HOOKS_DIR}/${G}" 2>&1)
+if [[ "$(jq -r '.hookSpecificOutput.permissionDecision // empty' <<<"${OUTPUT}" 2>/dev/null)" == ask ]]; then
+	pass
+else
+	fail "branch: a mention of branch without jq asks" "want ask, got: ${OUTPUT}"
+fi
+OUTPUT=$(branch_input 'git status' | PATH=${no_jq_path} "${BASH}" "${HOOKS_DIR}/${G}" 2>&1)
+if [[ -z "${OUTPUT}" ]]; then
+	pass
+else
+	fail "branch: other commands without jq pass" "want no output, got: ${OUTPUT}"
+fi
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))
