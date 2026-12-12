@@ -59,6 +59,17 @@ else
 	fail "genai/settings.json runs toast-notify.sh before AskUserQuestion and ExitPlanMode" "no such PreToolUse hook"
 fi
 
+# toast-notify.sh notifies a permission dialog from the PermissionRequest
+# hook, since the Notification hook did not fire for a dialog that a
+# PreToolUse hook asked for in auto mode.
+if jq -e '.hooks.PermissionRequest[] | select(.matcher == "*")
+  | .hooks[] | select(.command == "bash ~/dotfiles/genai/hooks/toast-notify.sh")' \
+	genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json runs toast-notify.sh on PermissionRequest" "no such PermissionRequest hook"
+fi
+
 # git-branch-guard.sh is what makes a force deletion of a branch prompt the
 # user in auto mode, where the ask rule alone goes to the classifier.
 if jq -e '.hooks.PreToolUse[] | select(.matcher == "Bash")

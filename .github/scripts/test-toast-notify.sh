@@ -102,6 +102,23 @@ expect_notice "approval" "🔔 Claude Code" "Claude needs your permission to use
 run_hook '{"hook_event_name":"Notification","notification_type":"permission_prompt"}'
 expect_notice "approval without a message" "🔔 Claude Code" "Waiting for approval"
 
+# A permission dialog about to show, which the Notification hook can miss,
+# names the tool and, for Bash, the command.
+run_hook '{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"git status"}}'
+expect_notice "permission request" "🔔 Claude Code" "Bash: git status"
+
+run_hook '{"hook_event_name":"PermissionRequest","tool_name":"Write","tool_input":{"file_path":"/tmp/a.txt","content":"a"}}'
+expect_notice "permission request without a command" "🔔 Claude Code" "Write"
+
+run_hook '{"hook_event_name":"PermissionRequest","tool_input":{}}'
+expect_notice "permission request without a tool" "🔔 Claude Code" "Waiting for approval"
+
+# Output from a PermissionRequest hook could be read as a decision, so it
+# prints none and the dialog still shows.
+out=$(printf '%s' '{"hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"git status"}}' | bash "${HOOK}" 2>/dev/null)
+expect_eq "permission request: exit code" 0 "$?"
+expect_eq "permission request: no output" "" "${out}"
+
 run_hook '{"hook_event_name":"StopFailure","error":"rate_limit"}'
 expect_notice "stopped with error" "⚠️ Claude Code" "Stopped with error: rate_limit"
 
@@ -143,6 +160,10 @@ expect_notice "long message" "✅ Claude Code" "${long:0:200}"
 run_hook "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"AskUserQuestion\",\"tool_input\":{\"questions\":[{\"question\":\"${long}\"}]}}"
 expect_notice "long question" "❓ Claude Code" "${long:0:200}"
 
+run_hook "{\"hook_event_name\":\"PermissionRequest\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"${long}\"}}"
+long_command="Bash: ${long}"
+expect_notice "long command" "🔔 Claude Code" "${long_command:0:200}"
+
 # 3. Inputs that notify nothing.
 run_hook '{"hook_event_name":"Stop","agent_id":"a1","last_assistant_message":"sub"}'
 expect_eq "subagent: exit code" 0 "${RC}"
@@ -157,6 +178,9 @@ expect_eq "subagent error: not notified" no "${got}"
 # A subagent waiting for approval still needs a human.
 run_hook '{"hook_event_name":"Notification","agent_id":"a1","message":"Approve Bash"}'
 expect_notice "subagent approval" "🔔 Claude Code" "Approve Bash"
+
+run_hook '{"hook_event_name":"PermissionRequest","agent_id":"a1","tool_name":"Bash","tool_input":{"command":"git status"}}'
+expect_notice "subagent permission request" "🔔 Claude Code" "Bash: git status"
 
 run_hook '{"hook_event_name":"PreToolUse","agent_id":"a1","tool_name":"AskUserQuestion","tool_input":{"questions":[{"question":"Which file?"}]}}'
 expect_notice "subagent question" "❓ Claude Code" "Which file?"
@@ -247,6 +271,9 @@ g=$(group_of "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}")
 expect_eq "group: repository" "claude-code:alpha:main:done" "${g}"
 g=$(group_of "{\"hook_event_name\":\"Notification\",\"cwd\":\"${WORK}/alpha\"}")
 expect_eq "group: type" "claude-code:alpha:main:approval" "${g}"
+# A permission request replaces the Notification for the same dialog.
+g=$(group_of "{\"hook_event_name\":\"PermissionRequest\",\"tool_name\":\"Bash\",\"cwd\":\"${WORK}/alpha\"}")
+expect_eq "group: permission request" "claude-code:alpha:main:approval" "${g}"
 g=$(group_of "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha-feature\"}")
 expect_eq "group: branch" "claude-code:alpha:feature:done" "${g}"
 g=$(group_of "{\"hook_event_name\":\"Stop\",\"turn_id\":\"t1\",\"cwd\":\"${WORK}/detached\"}")

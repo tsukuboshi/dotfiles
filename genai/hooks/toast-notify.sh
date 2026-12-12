@@ -1,12 +1,14 @@
 #!/bin/bash
-# Stop, StopFailure, Notification and PreToolUse hook: Send a toast notification
-# only when a human must reply, that is when the agent finishes, stops with an
-# error, waits for approval, or asks a question (AskUserQuestion) or for plan
-# approval (ExitPlanMode), titled with an emoji for that type and subtitled
-# with the repository and branch of cwd. A Stop with background tasks or
-# session crons notifies nothing, since the session resumes by itself, and so
-# does a PreToolUse for any other tool. It prints nothing and exits 0, so it
-# never affects a tool call.
+# Stop, StopFailure, Notification, PermissionRequest and PreToolUse hook: Send
+# a toast notification only when a human must reply, that is when the agent
+# finishes, stops with an error, waits for approval, or asks a question
+# (AskUserQuestion) or for plan approval (ExitPlanMode), titled with an emoji
+# for that type and subtitled with the repository and branch of cwd. A
+# PermissionRequest names the tool and, for Bash, the command, since the
+# Notification hook can miss a dialog that a PreToolUse hook asked for. A Stop
+# with background tasks or session crons notifies nothing, since the session
+# resumes by itself, and so does a PreToolUse for any other tool. It prints
+# nothing and exits 0, so it never affects a tool call or a permission dialog.
 # Supports Claude Code, Codex CLI and Kiro, which send fewer fields.
 
 INPUT=$(cat)
@@ -44,6 +46,7 @@ command -v terminal-notifier &>/dev/null || exit 0
 # none of these fields, so their turns end as done.
 KIND=$(jq -r '
   if .hook_event_name == "Notification" then "approval"
+  elif .hook_event_name == "PermissionRequest" then "permission"
   elif .hook_event_name == "StopFailure" then "error"
   elif .hook_event_name == "PreToolUse" and .tool_name == "AskUserQuestion" then "question"
   elif .hook_event_name == "PreToolUse" and .tool_name == "ExitPlanMode" then "plan"
@@ -56,6 +59,13 @@ skip) exit 0 ;;
 approval)
 	ICON="🔔"
 	MESSAGE_FILTER='.message // empty'
+	FALLBACK="Waiting for approval"
+	;;
+permission)
+	KIND="approval"
+	ICON="🔔"
+	MESSAGE_FILTER='select(.tool_name) | if (.tool_input.command | type) == "string"
+	  then "\(.tool_name): \(.tool_input.command)" else .tool_name end'
 	FALLBACK="Waiting for approval"
 	;;
 error)

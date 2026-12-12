@@ -314,6 +314,17 @@
         ]
       }
     ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
+          }
+        ]
+      }
+    ],
     "ConfigChange": [
       {
         "matcher": "*",
