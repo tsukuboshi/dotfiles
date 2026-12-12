@@ -45,8 +45,7 @@ command -v terminal-notifier &>/dev/null || exit 0
 # Notification type, or "skip" when no human is needed. Codex and Kiro send
 # none of these fields, so their turns end as done.
 KIND=$(jq -r '
-  if .hook_event_name == "Notification" then "approval"
-  elif .hook_event_name == "PermissionRequest" then "permission"
+  if .hook_event_name == "Notification" or .hook_event_name == "PermissionRequest" then "approval"
   elif .hook_event_name == "StopFailure" then "error"
   elif .hook_event_name == "PreToolUse" and .tool_name == "AskUserQuestion" then "question"
   elif .hook_event_name == "PreToolUse" and .tool_name == "ExitPlanMode" then "plan"
@@ -58,14 +57,9 @@ case "${KIND}" in
 skip) exit 0 ;;
 approval)
 	ICON="🔔"
-	MESSAGE_FILTER='.message // empty'
-	FALLBACK="Waiting for approval"
-	;;
-permission)
-	KIND="approval"
-	ICON="🔔"
-	MESSAGE_FILTER='select(.tool_name) | if (.tool_input.command | type) == "string"
-	  then "\(.tool_name): \(.tool_input.command)" else .tool_name end'
+	# Notification sends a message; PermissionRequest sends only the tool call.
+	MESSAGE_FILTER='.message // (select(.tool_name) | if (.tool_input.command | type) == "string"
+	  then "\(.tool_name): \(.tool_input.command)" else .tool_name end)'
 	FALLBACK="Waiting for approval"
 	;;
 error)
