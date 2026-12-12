@@ -275,6 +275,10 @@
         "hooks": [
           {
             "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
+          },
+          {
+            "type": "command",
             "command": "bash ~/dotfiles/genai/hooks/agent-state.sh idle",
             "timeout": 5
           },
@@ -282,6 +286,17 @@
             "type": "command",
             "command": "bash ~/dotfiles/genai/hooks/sleep-grace.sh",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "permission_prompt",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
           }
         ]
       }

@@ -1,15 +1,19 @@
 #!/bin/bash
-# Stop hook: Send toast notification when the agent finishes
-# Supports both Claude Code and Codex CLI
+# Stop, StopFailure and Notification hook: Send a toast notification when the
+# agent finishes, stops with an error or waits for approval, titled with an
+# emoji for that type and subtitled with the repository and branch of cwd.
+# Supports Claude Code, Codex CLI and Kiro, which send fewer fields.
 
 INPUT=$(cat)
 
-# Extract control flags in a single jq call (tab-separated)
-IFS=$'\t' read -r STOP_HOOK_ACTIVE AGENT_ID < <(
+# Extract control flags in a single jq call. The separator is not whitespace, since read merges runs of whitespace IFS
+# and an empty agent_id would then take the event name.
+IFS=$'\x1f' read -r STOP_HOOK_ACTIVE AGENT_ID HOOK_EVENT < <(
 	jq -r '[
     (.stop_hook_active // false | tostring),
-    (.agent_id // "")
-  ] | @tsv' <<<"${INPUT}" || true
+    (.agent_id // "" | tostring),
+    (.hook_event_name // "" | tostring)
+  ] | join("\u001f")' <<<"${INPUT}" || true
 )
 
 # Detect caller: `turn_id` is a Codex-specific field
@@ -24,15 +28,76 @@ fi
 # Prevent loop caused by stop hook
 [[ "${STOP_HOOK_ACTIVE}" == "true" ]] && exit 0
 
-# Skip notification for sub-agent completion
-[[ -n "${AGENT_ID}" ]] && exit 0
+# Skip notification for sub-agent completion, but not for a sub-agent waiting
+# for approval, which still needs a human
+[[ -n "${AGENT_ID}" && "${HOOK_EVENT}" != "Notification" ]] && exit 0
 
 # Skip if terminal-notifier is not installed
 command -v terminal-notifier &>/dev/null || exit 0
 
+# Notification type: Codex and Kiro send none of these fields, so their
+# turns end as done.
+KIND=$(jq -r '
+  if .hook_event_name == "Notification" then "approval"
+  elif .hook_event_name == "StopFailure" then "error"
+  elif (.background_tasks | type) == "array" and (.background_tasks | length) > 0 then "background"
+  else "done" end' <<<"${INPUT}" || true)
+
+case "${KIND}" in
+approval)
+	ICON="🔔"
+	MESSAGE_FILTER='.message // empty'
+	FALLBACK="Waiting for approval"
+	;;
+error)
+	ICON="⚠️"
+	MESSAGE_FILTER='.error // empty | "Stopped with error: \(.)"'
+	FALLBACK="Stopped with error"
+	;;
+background)
+	ICON="⏳"
+	MESSAGE_FILTER='.last_assistant_message // empty'
+	FALLBACK="Task completed"
+	;;
+*)
+	KIND="done"
+	ICON="✅"
+	MESSAGE_FILTER='.last_assistant_message // empty'
+	FALLBACK="Task completed"
+	;;
+esac
+
 # Message is read separately to preserve byte-level truncation (head -c)
-MESSAGE=$(jq -r '.last_assistant_message // empty' <<<"${INPUT}" | head -c 200 || true)
-[[ -z "${MESSAGE}" ]] && MESSAGE="Task completed"
+MESSAGE=$(jq -r "${MESSAGE_FILTER}" <<<"${INPUT}" | head -c 200 || true)
+[[ -z "${MESSAGE}" ]] && MESSAGE="${FALLBACK}"
+TITLE="${ICON} ${TITLE}"
+
+# Subtitle: "<repo> (<branch>)" of cwd, or the directory name outside a
+# repository. A worktree shows the repository it belongs to, the parent of the
+# common git directory.
+CWD=$(jq -r '.cwd // empty' <<<"${INPUT}" || true)
+REPO=""
+BRANCH=""
+SUBTITLE=""
+if [[ -n "${CWD}" && -d "${CWD}" ]]; then
+	if COMMON_DIR=$(git -C "${CWD}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+		REPO=$(basename "$(dirname "${COMMON_DIR}")")
+		BRANCH=$(git -C "${CWD}" symbolic-ref --short -q HEAD 2>/dev/null ||
+			git -C "${CWD}" rev-parse --short HEAD 2>/dev/null || true)
+	else
+		REPO=$(basename "${CWD}")
+	fi
+	SUBTITLE="${REPO}"
+	[[ -n "${BRANCH}" ]] && SUBTITLE="${REPO} (${BRANCH})"
+fi
+SUBTITLE_OPTS=()
+[[ -n "${SUBTITLE}" ]] && SUBTITLE_OPTS=(-subtitle "${SUBTITLE}")
+
+# A notice replaces only an earlier one of the same type from the same
+# repository and branch.
+for part in "${REPO}" "${BRANCH}" "${KIND}"; do
+	[[ -n "${part}" ]] && GROUP="${GROUP}:${part}"
+done
 
 # Detect terminal application
 case "${TERM_PROGRAM:-}" in
@@ -50,6 +115,7 @@ ACTIVATE_OPTS=()
 terminal-notifier \
 	-title "${TITLE}" \
 	-message "${MESSAGE}" \
+	"${SUBTITLE_OPTS[@]}" \
 	-group "${GROUP}" \
 	"${ACTIVATE_OPTS[@]}" >/dev/null 2>&1 &
 wait "$!" 2>/dev/null || true

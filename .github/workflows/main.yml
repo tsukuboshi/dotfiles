@@ -137,6 +137,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-sleep-grace.sh
 
+      - name: Test the toast notification hook
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-toast-notify.sh
+
   make:
     name: Make
     runs-on: macos-latest
