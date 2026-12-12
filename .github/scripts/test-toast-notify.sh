@@ -221,97 +221,102 @@ expect_eq "group: not a repository" "claude-code:plain:error" "${g}"
 g=$(group_of '{"hook_event_name":"Stop","background_tasks":[1]}')
 expect_eq "group: no cwd" "claude-code:background" "${g}"
 
-# 6. In VS Code, clicking the toast opens the session's repository with the
-# code CLI, so its window comes to the front. A fake code logs its arguments,
-# and the tools dir lets a PATH leave out the real code.
-CODE_DIR="${WORK}/code-bin"
-export CODE_STUB_LOG="${WORK}/code.log"
-mkdir -p "${CODE_DIR}"
-cat >"${CODE_DIR}/code" <<'EOF'
-#!/bin/bash
-printf '%s\n' "$@" >"${CODE_STUB_LOG}"
-EOF
-chmod +x "${CODE_DIR}/code"
+# 6. In VS Code, clicking the toast raises the window of the session's
+# repository by its title with osascript, rather than opening the folder with
+# the code CLI, which opened a new window. The tools dir gives a PATH with a
+# fake code in place of the real one.
+APPLESCRIPT="${root}/genai/hooks/raise-vscode-window.applescript"
 TOOLS_DIR="${WORK}/tools-bin"
 mkdir -p "${TOOLS_DIR}"
 for tool in cat jq git head basename dirname; do
 	tool_path=$(command -v "${tool}") || exit 1
 	ln -s "${tool_path}" "${TOOLS_DIR}/${tool}"
 done
+printf '#!/bin/sh\n' >"${TOOLS_DIR}/code"
+chmod +x "${TOOLS_DIR}/code"
 
-# run_click <term program> <path> <project dir> <input>
-# Runs the hook with those TERM_PROGRAM, PATH and CLAUDE_PROJECT_DIR.
+# run_click <term program> <project dir> <input>
+# Runs the hook with those TERM_PROGRAM and CLAUDE_PROJECT_DIR.
 run_click() {
 	[[ -e "${NOTIFIER_STUB_LOG}" ]] && mv "${NOTIFIER_STUB_LOG}" "${WORK}/notifier.old"
-	printf '%s' "$4" | TERM_PROGRAM=$1 PATH=$2 CLAUDE_PROJECT_DIR=$3 "${BASH}" "${HOOK}" >/dev/null 2>&1
+	printf '%s' "$3" | TERM_PROGRAM=$1 PATH="${NOTIFIER_DIR}:${TOOLS_DIR}" CLAUDE_PROJECT_DIR=$2 "${BASH}" "${HOOK}" >/dev/null 2>&1
 	RC=$?
 }
 
 # clicked
-# Runs the last call's -execute command as terminal-notifier does, under
-# /bin/sh with a minimal PATH, and prints the arguments code got.
+# Splits the last call's -execute command into words as terminal-notifier's
+# /bin/sh does, printing one per line, without running osascript.
 clicked() {
 	local command
 	command=$(arg -execute)
 	[[ -n "${command}" ]] || return 0
-	[[ -e "${CODE_STUB_LOG}" ]] && mv "${CODE_STUB_LOG}" "${WORK}/code.old"
-	PATH=/usr/bin:/bin /bin/sh -c "${command}" >/dev/null 2>&1
-	[[ -e "${CODE_STUB_LOG}" ]] && cat "${CODE_STUB_LOG}"
+	PATH=/usr/bin:/bin /bin/sh -c "printf '%s\\n' ${command}"
 }
 
-VSCODE_PATH="${CODE_DIR}:${NOTIFIER_DIR}:${TOOLS_DIR}"
-alpha_top=$(git -C "${WORK}/alpha" rev-parse --show-toplevel)
+# expect_click <name> <window name>
+# Checks a click on the last call runs osascript on the script with that
+# window name as separate words.
+expect_click() {
+	local want got
+	want=$(printf '%s\n' /usr/bin/osascript "${APPLESCRIPT}" "$2")
+	got=$(clicked)
+	expect_eq "$1" "${want}" "${got}"
+}
 
-run_click vscode "${VSCODE_PATH}" "${WORK}/alpha/sub/dir" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
+run_click vscode "${WORK}/alpha/sub/dir" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
 expect_eq "click: exit code" 0 "${RC}"
-got=$(clicked)
-expect_eq "click: opens the repository" "${alpha_top}" "${got}"
+expect_click "click: raises the repository's window" alpha
 got=$(arg -activate)
 expect_eq "click: still activates VS Code" "com.microsoft.VSCode" "${got}"
 
 # A subagent in a worktree still targets the window the session started in.
-run_click vscode "${VSCODE_PATH}" "${WORK}/alpha" "{\"hook_event_name\":\"Notification\",\"agent_id\":\"a1\",\"cwd\":\"${WORK}/alpha-feature\"}"
-got=$(clicked)
-expect_eq "click: worktree opens the project dir" "${alpha_top}" "${got}"
+run_click vscode "${WORK}/alpha" "{\"hook_event_name\":\"Notification\",\"agent_id\":\"a1\",\"cwd\":\"${WORK}/alpha-feature\"}"
+expect_click "click: worktree raises the project dir's window" alpha
 
 # Codex and Kiro set no CLAUDE_PROJECT_DIR, so cwd is used.
-feature_top=$(git -C "${WORK}/alpha-feature" rev-parse --show-toplevel)
-run_click vscode "${VSCODE_PATH}" "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha-feature\"}"
-got=$(clicked)
-expect_eq "click: no project dir opens cwd's repository" "${feature_top}" "${got}"
+run_click vscode "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha-feature\"}"
+expect_click "click: no project dir raises cwd's repository" alpha-feature
 
-run_click vscode "${VSCODE_PATH}" "${WORK}/missing" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
-got=$(clicked)
-expect_eq "click: missing project dir opens cwd's repository" "${alpha_top}" "${got}"
+run_click vscode "${WORK}/missing" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
+expect_click "click: missing project dir raises cwd's repository" alpha
 
-run_click vscode "${VSCODE_PATH}" "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/plain\"}"
-got=$(clicked)
-expect_eq "click: not a repository opens cwd" "${WORK}/plain" "${got}"
+run_click vscode "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/plain\"}"
+expect_click "click: not a repository raises cwd" plain
 
-# A path with a space and a single quote reaches code as one argument.
+# A name with a space and a single quote reaches osascript as one argument.
 odd="${WORK}/it's a repo"
 new_repo "${odd}"
-odd_top=$(git -C "${odd}" rev-parse --show-toplevel)
-run_click vscode "${VSCODE_PATH}" "${odd}" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${odd}\"}"
-got=$(clicked)
-expect_eq "click: quoted path" "${odd_top}" "${got}"
+run_click vscode "${odd}" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${odd}\"}"
+expect_click "click: quoted name" "it's a repo"
 
-# Without the code CLI, or outside VS Code, or with no directory, a click
-# only activates the app.
-run_click vscode "${NOTIFIER_DIR}:${TOOLS_DIR}" "${WORK}/alpha" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
-expect_eq "no code CLI: exit code" 0 "${RC}"
-got=$(has_flag -execute)
-expect_eq "no code CLI: no execute" no "${got}"
-got=$(arg -activate)
-expect_eq "no code CLI: activates VS Code" "com.microsoft.VSCode" "${got}"
+# The code CLI is no longer run, even when it is on PATH.
+got=$(arg -execute)
+case "${got}" in
+*code\ * | code*) fail "click: no code CLI" "execute runs code: ${got}" ;;
+*) pass ;;
+esac
 
-run_click iTerm.app "${VSCODE_PATH}" "${WORK}/alpha" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
+if [[ -f "${APPLESCRIPT}" ]]; then pass; else fail "click: script exists" "missing ${APPLESCRIPT}"; fi
+
+# The script compiles, where macOS provides osacompile.
+if command -v osacompile >/dev/null; then
+	if out=$(osacompile -o "${WORK}/raise.scpt" "${APPLESCRIPT}" 2>&1); then
+		pass
+	else
+		fail "click: script compiles" "${out}"
+	fi
+else
+	echo "SKIP: osacompile not found, AppleScript not compiled"
+fi
+
+# Outside VS Code, or with no directory, a click only activates the app.
+run_click iTerm.app "${WORK}/alpha" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
 got=$(has_flag -execute)
 expect_eq "iTerm: no execute" no "${got}"
 got=$(arg -activate)
 expect_eq "iTerm: activates iTerm" "com.googlecode.iterm2" "${got}"
 
-run_click vscode "${VSCODE_PATH}" "" '{"hook_event_name":"Stop"}'
+run_click vscode "" '{"hook_event_name":"Stop"}'
 expect_eq "no directory: exit code" 0 "${RC}"
 got=$(has_flag -execute)
 expect_eq "no directory: no execute" no "${got}"

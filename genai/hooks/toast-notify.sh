@@ -112,19 +112,22 @@ esac
 ACTIVATE_OPTS=()
 [[ -n "${BUNDLE_ID}" ]] && ACTIVATE_OPTS=(-activate "${BUNDLE_ID}")
 
-# In VS Code, a click also opens the session's repository with the code CLI,
-# bringing its window to the front. CLAUDE_PROJECT_DIR, the directory Claude
-# Code started in, comes before cwd, so a subagent in a worktree still targets
-# the main window; Codex and Kiro set none and use cwd. The code path is
-# resolved now and embedded, since terminal-notifier runs -execute later under
-# /bin/sh with a minimal PATH. -activate stays as the fallback if it fails.
+# In VS Code, a click also raises the window of the session's repository,
+# found by its title through System Events, since opening the folder with the
+# code CLI opened a new window even when one already showed it.
+# CLAUDE_PROJECT_DIR, the directory Claude Code started in, comes before cwd,
+# so a subagent in a worktree still targets the main window; Codex and Kiro set
+# none and use cwd. terminal-notifier runs -execute under /bin/sh with a minimal
+# PATH, so the paths are absolute. -activate stays as the fallback if no window
+# matches or the permission is missing.
 EXECUTE_OPTS=()
-if [[ "${BUNDLE_ID}" == "com.microsoft.VSCode" ]] && CODE_BIN=$(command -v code) && [[ "${CODE_BIN}" == /* ]]; then
+if [[ "${BUNDLE_ID}" == "com.microsoft.VSCode" ]]; then
 	FOLDER="${CLAUDE_PROJECT_DIR:-}"
 	[[ -n "${FOLDER}" && -d "${FOLDER}" ]] || FOLDER="${CWD}"
 	if [[ -n "${FOLDER}" && -d "${FOLDER}" ]]; then
 		FOLDER=$(git -C "${FOLDER}" rev-parse --show-toplevel 2>/dev/null || printf '%s' "${FOLDER}")
-		EXECUTE_OPTS=(-execute "$(printf '%q %q' "${CODE_BIN}" "${FOLDER}")")
+		HOOK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+		EXECUTE_OPTS=(-execute "$(printf '%q %q %q' /usr/bin/osascript "${HOOK_DIR}/raise-vscode-window.applescript" "$(basename "${FOLDER}")")")
 	fi
 fi
 
