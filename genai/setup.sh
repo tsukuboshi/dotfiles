@@ -1,6 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SUPPORTED_AGENTS=(claude codex kiro)
 
 get_agent_config() {
 	local agent_name=$1
@@ -12,6 +13,7 @@ get_agent_config() {
 		echo "settings.json"
 		echo "skills"
 		echo "rules"
+		echo "claude-code"
 		;;
 	codex)
 		echo "codex"
@@ -20,6 +22,7 @@ get_agent_config() {
 		echo "config.toml"
 		echo "skills"
 		echo "rules"
+		echo "codex"
 		;;
 	kiro)
 		echo "kiro"
@@ -28,8 +31,10 @@ get_agent_config() {
 		echo "kiro_default.json"
 		echo "skills"
 		echo "steering"
+		echo "kiro-cli"
 		;;
 	*)
+		echo ""
 		echo ""
 		echo ""
 		echo ""
@@ -44,17 +49,18 @@ show_agent_usage() {
 	echo "Usage: $0 [OPTIONS]"
 	echo ""
 	echo "OPTIONS:"
-	echo "  -a, --agent AGENT          Specify agent (claude, codex, kiro, default: claude)"
+	echo "  -a, --agent AGENT          Specify agent (claude, codex, kiro, default: every"
+	echo "                             agent whose Homebrew cask is installed)"
 	echo "  -l, --link-files-only      Link configuration files only (no apm install)"
 	echo "  -i, --install-apm-only     Install apm-managed skills only (no link)"
 	echo "  (no option)                Execute all operations (default)"
 	echo ""
 	echo "Examples:"
-	echo "  $0                         # Execute all operations for Claude"
+	echo "  $0                         # Execute all operations for every installed agent"
 	echo "  $0 --agent claude          # Execute all operations for Claude"
 	echo "  $0 -a codex                # Execute all operations for Codex"
 	echo "  $0 -a kiro                 # Execute all operations for Kiro"
-	echo "  $0 -l                      # Link Claude configuration files only"
+	echo "  $0 -l                      # Link configuration files for every installed agent"
 	echo "  $0 -a codex -l             # Link Codex configuration files only"
 	echo "  $0 -a kiro -l              # Link Kiro configuration files only"
 	echo "  $0 -i                      # Install apm-managed skills only"
@@ -219,7 +225,7 @@ setup_agent() {
 
 	if [[ -z "${config_path}" ]]; then
 		printf "\033[1;31m✗ Unknown agent: %s\033[0m\n" "${agent_name}"
-		printf "\033[1;33mAvailable agents: claude, codex, kiro\033[0m\n"
+		printf "\033[1;33mAvailable agents: %s\033[0m\n" "${SUPPORTED_AGENTS[*]}"
 		return 1
 	fi
 
@@ -237,7 +243,31 @@ setup_agent() {
 	esac
 }
 
-AGENT="claude"
+# detect_installed_agents
+# Fills INSTALLED_AGENTS with every supported agent whose Homebrew cask is
+# installed, printing a line for each agent.
+detect_installed_agents() {
+	local agent config cask
+	INSTALLED_AGENTS=()
+	printf "\n\033[1;36m=== Detecting installed agents via Homebrew ===\033[0m\n"
+	if ! command -v brew >/dev/null 2>&1; then
+		printf "\033[1;31m✗ brew not found, so installed agents cannot be detected. Specify one with -a <agent> (%s)\033[0m\n" "${SUPPORTED_AGENTS[*]}"
+		return 1
+	fi
+	for agent in "${SUPPORTED_AGENTS[@]}"; do
+		# The cask is the last line of the agent's config.
+		config=$(get_agent_config "${agent}")
+		cask=${config##*$'\n'}
+		if brew list --cask "${cask}" >/dev/null 2>&1; then
+			printf "\033[1;32m✓ Detected %s (cask %s)\033[0m\n" "${agent}" "${cask}"
+			INSTALLED_AGENTS+=("${agent}")
+		else
+			printf "\033[1;33m- Skipped %s: cask %s not installed\033[0m\n" "${agent}" "${cask}"
+		fi
+	done
+}
+
+AGENT=""
 MODE="all"
 
 while [[ $# -gt 0 ]]; do
@@ -271,4 +301,28 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-setup_agent "${AGENT}" "${MODE}"
+if [[ -n "${AGENT}" ]]; then
+	setup_agent "${AGENT}" "${MODE}"
+	exit
+fi
+
+# apm install -g deploys to every target in genai/apm/apm.yml whichever agent
+# is named, so -i alone runs it once without asking Homebrew.
+if [[ "${MODE}" = "install" ]]; then
+	install_agent_apm "all agents"
+	exit
+fi
+
+detect_installed_agents || exit 1
+if ((${#INSTALLED_AGENTS[@]} == 0)); then
+	printf "\033[1;33m⚠ No supported agent is installed via Homebrew. Nothing to set up\033[0m\n"
+	exit 0
+fi
+status=0
+for agent in "${INSTALLED_AGENTS[@]}"; do
+	setup_agent "${agent}" link || status=1
+done
+if [[ "${MODE}" = "all" ]]; then
+	install_agent_apm "${INSTALLED_AGENTS[*]}" || status=1
+fi
+exit "${status}"

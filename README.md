@@ -28,7 +28,7 @@ cd dotfiles
 make
 ```
 
-`make` (same as `make all`) runs every setup: it runs `make init`, then sets up mise runtimes (`runtime`), the GenAI agents for Claude Code, Codex CLI and Kiro CLI with apm skills (`genai`), and VS Code settings and extensions (`editor`).
+`make` (same as `make all`) runs every setup: it runs `make init`, then sets up mise runtimes (`runtime`), the GenAI agents with apm skills (`genai`: Claude Code, Codex CLI and Kiro CLI), and editor settings and extensions (`editor`: VS Code and Cursor), each for the supported apps whose Homebrew cask is installed.
 The later steps need apps installed and signed in, so on a fresh Mac run `make init` first, which only sets Xcode, links the common dotfiles, sets macOS defaults and installs Homebrew packages (`xcode`, `link`, `defaults`, `brew`).
 
 ```shell

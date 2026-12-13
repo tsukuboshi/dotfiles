@@ -6,6 +6,15 @@
 - [Codex CLI \- OpenAI](https://developers.openai.com/codex/cli) (optional, only when using `-a codex`)
 - [apm \- Agent Package Manager](https://microsoft.github.io/apm/) (installed via `mise install`)
 
+## Setup every installed agent
+
+Without `-a`, the script checks Homebrew and sets up every supported agent whose cask is installed (`claude-code`, `codex`, `kiro-cli`).
+apm-managed skills are installed once, since `apm install -g` deploys to every target listed in `apm/apm.yml`.
+
+```bash
+./genai/setup.sh
+```
+
 ## Setup Claude Code
 
 ```bash

@@ -141,6 +141,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-toast-notify.sh
 
+      - name: Test the setup script targets
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-setup-targets.sh
+
   make:
     name: Make
     runs-on: macos-latest
@@ -167,7 +171,7 @@ jobs:
           genai/setup.sh -a codex -l
           genai/setup.sh -a kiro -l
           runtime/setup.sh -l
-          editor/setup.sh -l
+          editor/setup.sh -e vscode -l
 
       # A setup script can exit 0 after a link it failed to make, so the
       # result is checked here.

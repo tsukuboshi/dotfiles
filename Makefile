@@ -35,21 +35,19 @@ brew:
 	@printf "\033[1;34m========================================\033[0m\n"
 	@common/brew.sh
 
-# Setup editor settings.
+# Setup editor settings for every editor whose Homebrew cask is installed.
 editor:
 	@printf "\n\033[1;34m========================================\033[0m\n"
 	@printf "\033[1;34m  Run editor/setup.sh\033[0m\n"
 	@printf "\033[1;34m========================================\033[0m\n"
 	@editor/setup.sh
 
-# Setup GenAI agent settings.
+# Setup GenAI agent settings for every agent whose Homebrew cask is installed.
 genai:
 	@printf "\n\033[1;34m========================================\033[0m\n"
 	@printf "\033[1;34m  Run genai/setup.sh\033[0m\n"
 	@printf "\033[1;34m========================================\033[0m\n"
-	@genai/setup.sh -a claude
-	@genai/setup.sh -a codex
-	@genai/setup.sh -a kiro
+	@genai/setup.sh
 
 # Setup runtime environment.
 runtime:

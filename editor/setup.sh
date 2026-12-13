@@ -1,6 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SUPPORTED_EDITORS=(vscode cursor)
 
 get_editor_config() {
 	local editor_name=$1
@@ -8,12 +9,15 @@ get_editor_config() {
 	vscode)
 		echo "code"
 		echo "${HOME}/Library/Application Support/Code/User"
+		echo "visual-studio-code"
 		;;
 	cursor)
 		echo "cursor"
 		echo "${HOME}/Library/Application Support/Cursor/User"
+		echo "cursor"
 		;;
 	*)
+		echo ""
 		echo ""
 		echo ""
 		;;
@@ -24,18 +28,19 @@ show_editor_usage() {
 	echo "Usage: $0 [OPTIONS]"
 	echo ""
 	echo "OPTIONS:"
-	echo "  -e, --editor EDITOR                Specify editor (vscode|cursor, default: vscode)"
+	echo "  -e, --editor EDITOR                Specify editor (vscode|cursor, default: every"
+	echo "                                     editor whose Homebrew cask is installed)"
 	echo "  -l, --link-settings-only           Link setting files only"
 	echo "  -i, --install-extensions-only      Install extensions only"
 	echo "  -u, --uninstall-unlisted-only      Uninstall unlisted extensions only"
 	echo "  (no option)                        Execute all (default)"
 	echo ""
 	echo "Examples:"
-	echo "  $0                                  # Setup VSCode settings and extensions"
+	echo "  $0                                  # Setup every installed editor's settings and extensions"
 	echo "  $0 --editor cursor                  # Setup Cursor settings and extensions"
 	echo "  $0 -e vscode --link-settings-only   # Link VSCode setting files only"
 	echo "  $0 -e cursor --install-extensions-only # Install Cursor extensions only"
-	echo "  $0 -l                               # Link VSCode setting files only (short)"
+	echo "  $0 -l                               # Link setting files for every installed editor"
 	echo "  $0 -e cursor -i                     # Install Cursor extensions only (short)"
 }
 
@@ -101,7 +106,7 @@ setup_editor() {
 
 	if [[ -z "${settings_path}" ]]; then
 		printf "\033[1;31m✗ Unknown editor: %s\033[0m\n" "${editor_name}"
-		printf "\033[1;33mAvailable editors: vscode cursor\033[0m\n"
+		printf "\033[1;33mAvailable editors: %s\033[0m\n" "${SUPPORTED_EDITORS[*]}"
 		return 1
 	fi
 
@@ -123,7 +128,31 @@ setup_editor() {
 	esac
 }
 
-EDITOR="vscode"
+# detect_installed_editors
+# Fills INSTALLED_EDITORS with every supported editor whose Homebrew cask is
+# installed, printing a line for each editor.
+detect_installed_editors() {
+	local editor config cask
+	INSTALLED_EDITORS=()
+	printf "\n\033[1;36m=== Detecting installed editors via Homebrew ===\033[0m\n"
+	if ! command -v brew >/dev/null 2>&1; then
+		printf "\033[1;31m✗ brew not found, so installed editors cannot be detected. Specify one with -e <editor> (%s)\033[0m\n" "${SUPPORTED_EDITORS[*]}"
+		return 1
+	fi
+	for editor in "${SUPPORTED_EDITORS[@]}"; do
+		# The cask is the last line of the editor's config.
+		config=$(get_editor_config "${editor}")
+		cask=${config##*$'\n'}
+		if brew list --cask "${cask}" >/dev/null 2>&1; then
+			printf "\033[1;32m✓ Detected %s (cask %s)\033[0m\n" "${editor}" "${cask}"
+			INSTALLED_EDITORS+=("${editor}")
+		else
+			printf "\033[1;33m- Skipped %s: cask %s not installed\033[0m\n" "${editor}" "${cask}"
+		fi
+	done
+}
+
+EDITOR=""
 MODE="all"
 
 while [[ $# -gt 0 ]]; do
@@ -161,4 +190,18 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-setup_editor "${EDITOR}" "${MODE}"
+if [[ -n "${EDITOR}" ]]; then
+	setup_editor "${EDITOR}" "${MODE}"
+	exit
+fi
+
+detect_installed_editors || exit 1
+if ((${#INSTALLED_EDITORS[@]} == 0)); then
+	printf "\033[1;33m⚠ No supported editor is installed via Homebrew. Nothing to set up\033[0m\n"
+	exit 0
+fi
+status=0
+for editor in "${INSTALLED_EDITORS[@]}"; do
+	setup_editor "${editor}" "${MODE}" || status=1
+done
+exit "${status}"

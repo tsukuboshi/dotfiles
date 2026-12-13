@@ -3,6 +3,15 @@
 - [Visual Studio Code](https://code.visualstudio.com/)
 - [Cursor](https://www.cursor.com/)
 
+## Setup every installed editor
+
+Without `-e`, the script checks Homebrew and sets up every supported editor whose cask is installed (`visual-studio-code`, `cursor`).
+Install the `code` / `cursor` command in PATH first, as described below, so its extensions are installed too.
+
+```bash
+./editor/setup.sh
+```
+
 ## Setup Visual Studio Code
 
 1. Press "shift + command + P" on Visual Studio Code.
