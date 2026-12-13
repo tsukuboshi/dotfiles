@@ -287,31 +287,30 @@ expect_eq "group: question" "claude-code:alpha:main:question" "${g}"
 g=$(group_of "{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"ExitPlanMode\",\"cwd\":\"${WORK}/alpha\"}")
 expect_eq "group: plan" "claude-code:alpha:main:plan" "${g}"
 
-# 6. In VS Code, clicking the toast raises the window of the session's
-# repository by its title with osascript, rather than opening the folder with
-# the code CLI, which opened a new window. The tools dir gives a PATH with a
-# fake code in place of the real one.
-APPLESCRIPT="${root}/genai/hooks/raise-vscode-window.applescript"
+# 6. A click activates the terminal app. In Orca it also runs the orca CLI to
+# switch to the session's own terminal tab; in any other terminal it never runs
+# a command. The tools dir gives a PATH with only the tools the hook needs.
 TOOLS_DIR="${WORK}/tools-bin"
 mkdir -p "${TOOLS_DIR}"
 for tool in cat jq git head basename dirname; do
 	tool_path=$(command -v "${tool}") || exit 1
 	ln -s "${tool_path}" "${TOOLS_DIR}/${tool}"
 done
-printf '#!/bin/sh\n' >"${TOOLS_DIR}/code"
-chmod +x "${TOOLS_DIR}/code"
 
-# run_click <term program> <project dir> <input>
-# Runs the hook with those TERM_PROGRAM and CLAUDE_PROJECT_DIR.
+# run_click <term program> <project dir> <input> [orca handle] [orca cli dir]
+# Runs the hook with those TERM_PROGRAM, CLAUDE_PROJECT_DIR,
+# ORCA_TERMINAL_HANDLE and ORCA_CLI_BIN_DIR, the last two empty unless given,
+# so the real ones of a test run inside Orca never leak in.
 run_click() {
 	[[ -e "${NOTIFIER_STUB_LOG}" ]] && mv "${NOTIFIER_STUB_LOG}" "${WORK}/notifier.old"
-	printf '%s' "$3" | TERM_PROGRAM=$1 PATH="${NOTIFIER_DIR}:${TOOLS_DIR}" CLAUDE_PROJECT_DIR=$2 "${BASH}" "${HOOK}" >/dev/null 2>&1
+	printf '%s' "$3" | TERM_PROGRAM=$1 PATH="${NOTIFIER_DIR}:${TOOLS_DIR}" CLAUDE_PROJECT_DIR=$2 \
+		ORCA_TERMINAL_HANDLE=${4:-} ORCA_CLI_BIN_DIR=${5:-} "${BASH}" "${HOOK}" >/dev/null 2>&1
 	RC=$?
 }
 
 # clicked
 # Splits the last call's -execute command into words as terminal-notifier's
-# /bin/sh does, printing one per line, without running osascript.
+# /bin/sh does, printing one per line, without running it.
 clicked() {
 	local command
 	command=$(arg -execute)
@@ -319,63 +318,53 @@ clicked() {
 	PATH=/usr/bin:/bin /bin/sh -c "printf '%s\\n' ${command}"
 }
 
-# expect_click <name> <window name>
-# Checks a click on the last call runs osascript on the script with that
-# window name as separate words.
-expect_click() {
-	local want got
-	want=$(printf '%s\n' /usr/bin/osascript "${APPLESCRIPT}" "$2")
-	got=$(clicked)
-	expect_eq "$1" "${want}" "${got}"
+# make_orca_cli <dir>
+# Puts a fake orca CLI in that directory.
+make_orca_cli() {
+	mkdir -p "$1"
+	printf '#!/bin/sh\n' >"$1/orca"
+	chmod +x "$1/orca"
 }
 
-run_click vscode "${WORK}/alpha/sub/dir" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
-expect_eq "click: exit code" 0 "${RC}"
-expect_click "click: raises the repository's window" alpha
+ORCA_HANDLE="term_0f8e2a6c-1b3d-4e5f-9a7b-2c4d6e8f0a1b"
+ORCA_CLI_DIR="${WORK}/orca-bin"
+make_orca_cli "${ORCA_CLI_DIR}"
+ORCA_INPUT="{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
+
+run_click Orca "${WORK}/alpha" "${ORCA_INPUT}" "${ORCA_HANDLE}" "${ORCA_CLI_DIR}"
+expect_eq "Orca: exit code" 0 "${RC}"
 got=$(arg -activate)
-expect_eq "click: still activates VS Code" "com.microsoft.VSCode" "${got}"
+expect_eq "Orca: activates Orca" "com.stablyai.orca" "${got}"
+want=$(printf '%s\n' "${ORCA_CLI_DIR}/orca" terminal switch --terminal "${ORCA_HANDLE}")
+got=$(clicked)
+expect_eq "Orca: click switches to the session's terminal" "${want}" "${got}"
 
-# A subagent in a worktree still targets the window the session started in.
-run_click vscode "${WORK}/alpha" "{\"hook_event_name\":\"Notification\",\"agent_id\":\"a1\",\"cwd\":\"${WORK}/alpha-feature\"}"
-expect_click "click: worktree raises the project dir's window" alpha
+run_click Orca "${WORK}/alpha" "${ORCA_INPUT}" "" "${ORCA_CLI_DIR}"
+got=$(has_flag -execute)
+expect_eq "Orca without a handle: no execute" no "${got}"
+got=$(arg -activate)
+expect_eq "Orca without a handle: activates Orca" "com.stablyai.orca" "${got}"
 
-# Codex and Kiro set no CLAUDE_PROJECT_DIR, so cwd is used.
-run_click vscode "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha-feature\"}"
-expect_click "click: no project dir raises cwd's repository" alpha-feature
+mkdir -p "${WORK}/no-orca-bin"
+run_click Orca "${WORK}/alpha" "${ORCA_INPUT}" "${ORCA_HANDLE}" "${WORK}/no-orca-bin"
+got=$(has_flag -execute)
+expect_eq "Orca without the CLI: no execute" no "${got}"
 
-run_click vscode "${WORK}/missing" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
-expect_click "click: missing project dir raises cwd's repository" alpha
+# A CLI path with a space and a single quote reaches /bin/sh as one word.
+odd_cli_dir="${WORK}/it's orca bin"
+make_orca_cli "${odd_cli_dir}"
+run_click Orca "${WORK}/alpha" "${ORCA_INPUT}" "${ORCA_HANDLE}" "${odd_cli_dir}"
+want=$(printf '%s\n' "${odd_cli_dir}/orca" terminal switch --terminal "${ORCA_HANDLE}")
+got=$(clicked)
+expect_eq "Orca: quoted CLI path" "${want}" "${got}"
 
-run_click vscode "" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/plain\"}"
-expect_click "click: not a repository raises cwd" plain
+run_click vscode "${WORK}/alpha/sub/dir" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha/sub/dir\"}"
+expect_eq "VS Code: exit code" 0 "${RC}"
+got=$(has_flag -execute)
+expect_eq "VS Code: no execute" no "${got}"
+got=$(arg -activate)
+expect_eq "VS Code: activates VS Code" "com.microsoft.VSCode" "${got}"
 
-# A name with a space and a single quote reaches osascript as one argument.
-odd="${WORK}/it's a repo"
-new_repo "${odd}"
-run_click vscode "${odd}" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${odd}\"}"
-expect_click "click: quoted name" "it's a repo"
-
-# The code CLI is no longer run, even when it is on PATH.
-got=$(arg -execute)
-case "${got}" in
-*code\ * | code*) fail "click: no code CLI" "execute runs code: ${got}" ;;
-*) pass ;;
-esac
-
-if [[ -f "${APPLESCRIPT}" ]]; then pass; else fail "click: script exists" "missing ${APPLESCRIPT}"; fi
-
-# The script compiles, where macOS provides osacompile.
-if command -v osacompile >/dev/null; then
-	if out=$(osacompile -o "${WORK}/raise.scpt" "${APPLESCRIPT}" 2>&1); then
-		pass
-	else
-		fail "click: script compiles" "${out}"
-	fi
-else
-	echo "SKIP: osacompile not found, AppleScript not compiled"
-fi
-
-# Outside VS Code, or with no directory, a click only activates the app.
 run_click iTerm.app "${WORK}/alpha" "{\"hook_event_name\":\"Stop\",\"cwd\":\"${WORK}/alpha\"}"
 got=$(has_flag -execute)
 expect_eq "iTerm: no execute" no "${got}"

@@ -124,29 +124,22 @@ iTerm.app) BUNDLE_ID="com.googlecode.iterm2" ;;
 Apple_Terminal) BUNDLE_ID="com.apple.Terminal" ;;
 ghostty) BUNDLE_ID="com.mitchellh.ghostty" ;;
 WezTerm) BUNDLE_ID="com.github.wez.wezterm" ;;
+Orca) BUNDLE_ID="com.stablyai.orca" ;;
 *) BUNDLE_ID="" ;;
 esac
 
 ACTIVATE_OPTS=()
 [[ -n "${BUNDLE_ID}" ]] && ACTIVATE_OPTS=(-activate "${BUNDLE_ID}")
 
-# In VS Code, a click also raises the window of the session's repository,
-# found by its title through System Events, since opening the folder with the
-# code CLI opened a new window even when one already showed it.
-# CLAUDE_PROJECT_DIR, the directory Claude Code started in, comes before cwd,
-# so a subagent in a worktree still targets the main window; Codex and Kiro set
-# none and use cwd. terminal-notifier runs -execute under /bin/sh with a minimal
-# PATH, so the paths are absolute. -activate stays as the fallback if no window
-# matches or the permission is missing.
+# In Orca, a click also switches to the session's own terminal tab, since
+# -activate only raises the app. ORCA_TERMINAL_HANDLE names the terminal the
+# Claude Code or Codex session runs in, and subagents inherit it.
+# terminal-notifier runs -execute under /bin/sh with a minimal environment, so
+# the CLI path is absolute and each word is quoted.
 EXECUTE_OPTS=()
-if [[ "${BUNDLE_ID}" == "com.microsoft.VSCode" ]]; then
-	FOLDER="${CLAUDE_PROJECT_DIR:-}"
-	[[ -n "${FOLDER}" && -d "${FOLDER}" ]] || FOLDER="${CWD}"
-	if [[ -n "${FOLDER}" && -d "${FOLDER}" ]]; then
-		FOLDER=$(git -C "${FOLDER}" rev-parse --show-toplevel 2>/dev/null || printf '%s' "${FOLDER}")
-		HOOK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-		EXECUTE_OPTS=(-execute "$(printf '%q %q %q' /usr/bin/osascript "${HOOK_DIR}/raise-vscode-window.applescript" "$(basename "${FOLDER}")")")
-	fi
+ORCA_CLI="${ORCA_CLI_BIN_DIR:-}/orca"
+if [[ "${TERM_PROGRAM:-}" == "Orca" && -n "${ORCA_TERMINAL_HANDLE:-}" && -n "${ORCA_CLI_BIN_DIR:-}" && -x "${ORCA_CLI}" ]]; then
+	EXECUTE_OPTS=(-execute "$(printf '%q %q %q %q %q' "${ORCA_CLI}" terminal switch --terminal "${ORCA_TERMINAL_HANDLE}")")
 fi
 
 terminal-notifier \
