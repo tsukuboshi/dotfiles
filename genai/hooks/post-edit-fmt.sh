@@ -509,16 +509,29 @@ format_file() {
 		lint_ast_grep "${file_path}" "${dir}"
 		;;
 	*.md)
-		# Without a project config, MD034 rewrites bare URLs; MD013 and MD025
+		# MD034 is always off, even under a project config: fmt would wrap
+		# bare URLs in <>, but a bare URL on its own line is how Zenn and
+		# DevelopersIO embed a link card. Rules are turned off with
+		# --extend-disable, which adds to any config rumdl reads (even one
+		# not found here) instead of replacing its list as --disable would.
+		# Without a project config, MD013 and MD025
 		# fight the Japanese prose and the per-step h1 structure these
 		# documents are written in. MD041 rejects SKILL.md files, which open
 		# with frontmatter and an instruction, and templates and READMEs
 		# that open with an h2. rumdl searches for its config upward from
-		# the cwd, so it runs from the file's directory.
+		# the cwd, so it runs from the file's directory. It searches from the
+		# cwd with symlinks resolved, so a file reached through a symlinked
+		# directory would miss the config found here on the path as given;
+		# a TOML config is therefore passed explicitly (--config takes only
+		# TOML files).
 		# fmt always exits 0, so only what check still finds is reported.
-		local rumdl_args=()
-		has_project_file "${dir}" "${RUMDL_CONFIGS[@]}" ||
-			rumdl_args+=(--disable "MD034,MD013,MD025,MD041")
+		local rumdl_args=() rumdl_disable=MD034 rumdl_config
+		if rumdl_config=$(find_config "${dir}" "${RUMDL_CONFIGS[@]}"); then
+			[[ "${rumdl_config}" == *.toml ]] && rumdl_args+=(--config "${rumdl_config}")
+		else
+			rumdl_disable+=",MD013,MD025,MD041"
+		fi
+		rumdl_args+=(--extend-disable "${rumdl_disable}")
 		pushd "${dir}" >/dev/null || return 0
 		run_tool rumdl "${dir}" fmt "${rumdl_args[@]}" -- "${file_path}"
 		run_tool rumdl "${dir}" check "${rumdl_args[@]}" -- "${file_path}"
