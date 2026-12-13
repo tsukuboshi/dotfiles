@@ -1,6 +1,7 @@
 cask_args appdir: "/Applications"
 
 # tap "domt4/autoupdate"
+tap "stablyai/orca"
 
 # brew "awsume"
 brew "bash-completion"
@@ -45,6 +46,7 @@ cask "keyboardcleantool"
 # cask "kindle"
 cask "kiro-cli"
 cask "notion"
+cask "stablyai/orca/orca"
 cask "rancher"
 cask "raycast"
 # cask "slack"
