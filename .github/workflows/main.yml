@@ -156,8 +156,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Initialize macOS (xcode, link, defaults, brew)
-        run: make
+      - name: Initialize macOS with make init (xcode, link, defaults, brew)
+        run: make init
 
       # Only the parts that need no app to be running or signed in: apm
       # and the editor extensions are left out.

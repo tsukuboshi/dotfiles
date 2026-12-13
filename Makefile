@@ -1,7 +1,11 @@
-.PHONY: all xcode link defaults brew editor genai runtime
+.PHONY: all init xcode link defaults brew editor genai runtime
 
-# Initialize macOS.
-all: xcode link defaults brew
+# Set up everything (the default goal). runtime comes before genai because
+# its mise install provides apm, which genai/setup.sh uses for skills.
+all: init runtime genai editor
+
+# Initialize macOS without any app sign-in.
+init: xcode link defaults brew
 
 # Set Xcode preference.
 xcode:
@@ -43,7 +47,9 @@ genai:
 	@printf "\n\033[1;34m========================================\033[0m\n"
 	@printf "\033[1;34m  Run genai/setup.sh\033[0m\n"
 	@printf "\033[1;34m========================================\033[0m\n"
-	@genai/setup.sh
+	@genai/setup.sh -a claude
+	@genai/setup.sh -a codex
+	@genai/setup.sh -a kiro
 
 # Setup runtime environment.
 runtime:

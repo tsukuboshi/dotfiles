@@ -28,7 +28,14 @@ cd dotfiles
 make
 ```
 
-1. Additional setup required:
+`make` (same as `make all`) runs every setup: it runs `make init`, then sets up mise runtimes (`runtime`), the GenAI agents for Claude Code, Codex CLI and Kiro CLI with apm skills (`genai`), and VS Code settings and extensions (`editor`).
+The later steps need apps installed and signed in, so on a fresh Mac run `make init` first, which only sets Xcode, links the common dotfiles, sets macOS defaults and installs Homebrew packages (`xcode`, `link`, `defaults`, `brew`).
+
+```shell
+make init
+```
+
+1. Additional setup required (for the parts `make init` leaves out, or a step of `make all` that skipped because its app was not ready, such as the `code` command for VS Code):
 
 - Editor: Follow instructions in `editor/README.md`
 - GenAI Agent: Follow instructions in `genai/README.md`
