@@ -1,4 +1,4 @@
-.PHONY: all xcode link defaults brew editor genai runtime sleepwatcher
+.PHONY: all xcode link defaults brew editor genai runtime
 
 # Initialize macOS.
 all: xcode link defaults brew
@@ -51,10 +51,3 @@ runtime:
 	@printf "\033[1;34m  Run runtime/setup.sh\033[0m\n"
 	@printf "\033[1;34m========================================\033[0m\n"
 	@runtime/setup.sh
-
-# Setup sleepwatcher scripts.
-sleepwatcher:
-	@printf "\n\033[1;34m========================================\033[0m\n"
-	@printf "\033[1;34m  Run sleepwatcher/setup.sh\033[0m\n"
-	@printf "\033[1;34m========================================\033[0m\n"
-	@sleepwatcher/setup.sh

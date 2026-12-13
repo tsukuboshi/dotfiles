@@ -34,7 +34,6 @@ make
 - GenAI Agent: Follow instructions in `genai/README.md`
 - Launcher: Follow instructions in `launcher/README.md`
 - Runtime Management: Follow instructions in `runtime/README.md`
-- SleepWatcher: Follow instructions in `sleepwatcher/README.md`
 
 ## Repository Structure
 
@@ -43,7 +42,6 @@ make
 - `genai/`: GenAI Agent configurations
 - `launcher/`: Launcher configurations
 - `runtime/`: Programming Language Runtime Management configurations
-- `sleepwatcher/`: Sleep mode configurations
 
 ## References
 

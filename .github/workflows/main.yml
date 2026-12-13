@@ -159,8 +159,8 @@ jobs:
       - name: Initialize macOS (xcode, link, defaults, brew)
         run: make
 
-      # Only the parts that need no app to be running or signed in: apm,
-      # the editor extensions and the sleepwatcher service are left out.
+      # Only the parts that need no app to be running or signed in: apm
+      # and the editor extensions are left out.
       - name: Link the other configs
         run: |
           genai/setup.sh -a claude -l
@@ -168,8 +168,6 @@ jobs:
           genai/setup.sh -a kiro -l
           runtime/setup.sh -l
           editor/setup.sh -l
-          sleepwatcher/setup.sh -s
-          sleepwatcher/setup.sh -w
 
       # A setup script can exit 0 after a link it failed to make, so the
       # result is checked here.

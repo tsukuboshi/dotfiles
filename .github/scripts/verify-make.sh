@@ -88,15 +88,6 @@ fi
 expect_link "${HOME}/.config/mise/config.toml" "${root}/runtime/config.toml"
 expect_link "${HOME}/Library/Application Support/Code/User/settings.json" "${root}/editor/settings.json"
 
-# sleepwatcher/setup.sh -s and -w write scripts that toggle Bluetooth.
-for script in .sleep .wakeup; do
-	if [[ -x "${HOME}/${script}" ]] && grep -q 'blueutil -p [01]$' "${HOME}/${script}"; then
-		pass
-	else
-		fail "${HOME}/${script} toggles Bluetooth with blueutil" "got $(cat "${HOME}/${script}" 2>&1 || true)"
-	fi
-done
-
 # common/brew.sh. An installed package that is only outdated counts as
 # installed (HOMEBREW_BUNDLE_NO_UPGRADE, https://docs.brew.sh/Manpage), so a
 # machine with pending upgrades passes too.
