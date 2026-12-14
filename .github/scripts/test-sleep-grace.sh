@@ -13,24 +13,29 @@ unset CLAUDE_SLEEP_GRACE_SECONDS
 FAILED=0
 PASSED=0
 
-# A fake caffeinate. It logs "<pid> <args>" and then becomes a sleep named
-# caffeinate, so the hook's check that a recorded PID still belongs to
-# caffeinate is exercised: exec keeps the PID the hook recorded, and the name
-# "ps -o comm=" shows comes from argv[0] on macOS, set by "exec -a", and from
-# the file run on Linux, a link named caffeinate. A bash script left running
-# would show as bash, and a copy of the sleep binary is killed by code signing
-# on macOS.
+# A fake caffeinate. It logs "<pid> <args>" and then becomes a bash named
+# caffeinate that waits on a FIFO nobody writes to, so the hook's check that a
+# recorded PID still belongs to caffeinate is exercised: exec keeps the PID
+# the hook recorded, and the name "ps -o comm=" shows comes from argv[0] on
+# macOS, set by "exec -a", and from the file run on Linux, a link named
+# caffeinate. A bash script left running would show as bash, a copy of a
+# binary is killed by code signing on macOS, and a link to sleep exits at once
+# on Ubuntu 26.04, whose uutils sleep refuses to run under another name.
 CAFFEINATE_DIR="${WORK}/caffeinate-bin"
 export CAFFEINATE_STUB_LOG="${WORK}/caffeinate.log"
-export CAFFEINATE_STUB_SLEEP="${WORK}/sleep-bin/caffeinate"
-mkdir -p "${CAFFEINATE_DIR}" "${CAFFEINATE_STUB_SLEEP%/*}"
-sleep_path=$(command -v sleep) || exit 1
-ln -s "${sleep_path}" "${CAFFEINATE_STUB_SLEEP}"
+export CAFFEINATE_STUB_BASH="${WORK}/stub-bin/caffeinate"
+export CAFFEINATE_STUB_FIFO="${WORK}/caffeinate.fifo"
+mkdir -p "${CAFFEINATE_DIR}" "${CAFFEINATE_STUB_BASH%/*}"
+bash_path=$(command -v bash) || exit 1
+ln -s "${bash_path}" "${CAFFEINATE_STUB_BASH}"
+mkfifo "${CAFFEINATE_STUB_FIFO}" || exit 1
 : >"${CAFFEINATE_STUB_LOG}"
+# Opened read-write so the open does not wait for a writer, and read -t ends
+# the wait after the 300 seconds a sleep 300 used to.
 cat >"${CAFFEINATE_DIR}/caffeinate" <<'EOF'
 #!/bin/bash
 printf '%s %s\n' "$$" "$*" >>"${CAFFEINATE_STUB_LOG}"
-exec -a caffeinate "${CAFFEINATE_STUB_SLEEP}" 300
+exec -a caffeinate "${CAFFEINATE_STUB_BASH}" -c 'read -r -t 300 <>"${CAFFEINATE_STUB_FIFO}"'
 EOF
 chmod +x "${CAFFEINATE_DIR}/caffeinate"
 
