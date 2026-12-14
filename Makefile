@@ -49,7 +49,7 @@ genai:
 	@printf "\033[1;34m========================================\033[0m\n"
 	@genai/setup.sh
 
-# Setup runtime environment.
+# Setup runtime environment for every runtime whose Homebrew formula is installed.
 runtime:
 	@printf "\n\033[1;34m========================================\033[0m\n"
 	@printf "\033[1;34m  Run runtime/setup.sh\033[0m\n"

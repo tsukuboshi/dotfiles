@@ -1,6 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SUPPORTED_RUNTIMES=(mise)
 
 get_runtime_config() {
 	local runtime_name=$1
@@ -8,8 +9,10 @@ get_runtime_config() {
 	mise)
 		echo "mise"
 		echo "${HOME}/.config/mise"
+		echo "mise"
 		;;
 	*)
+		echo ""
 		echo ""
 		echo ""
 		;;
@@ -20,18 +23,19 @@ show_runtime_usage() {
 	echo "Usage: $0 [OPTIONS]"
 	echo ""
 	echo "OPTIONS:"
-	echo "  -r, --runtime RUNTIME      Specify runtime (mise, default: mise)"
+	echo "  -r, --runtime RUNTIME      Specify runtime (mise, default: every runtime"
+	echo "                             whose Homebrew formula is installed)"
 	echo "  -l, --link-config-only     Link config.toml only"
 	echo "  -i, --install-plugins-only Install plugins only"
 	echo "  (no option)                Execute both (default)"
 	echo ""
 	echo "Examples:"
-	echo "  $0                         # Setup mise config and plugins (default)"
+	echo "  $0                         # Setup every installed runtime's config and plugins"
 	echo "  $0 --runtime mise          # Setup mise config and plugins"
 	echo "  $0 -r mise                 # Setup mise config and plugins (short)"
-	echo "  $0 --link-config-only      # Link mise config.toml only"
+	echo "  $0 --link-config-only      # Link config.toml for every installed runtime"
 	echo "  $0 -r mise -l              # Link mise config.toml only (short)"
-	echo "  $0 --install-plugins-only  # Install mise plugins only"
+	echo "  $0 --install-plugins-only  # Install plugins for every installed runtime"
 	echo "  $0 -r mise -i              # Install mise plugins only (short)"
 }
 
@@ -73,7 +77,7 @@ setup_runtime() {
 
 	if [[ -z "${config_path}" ]]; then
 		printf "\033[1;31m✗ Unknown runtime: %s\033[0m\n" "${runtime_name}"
-		printf "\033[1;33mAvailable runtimes: mise\033[0m\n"
+		printf "\033[1;33mAvailable runtimes: %s\033[0m\n" "${SUPPORTED_RUNTIMES[*]}"
 		return 1
 	fi
 
@@ -91,7 +95,31 @@ setup_runtime() {
 	esac
 }
 
-RUNTIME="mise"
+# detect_installed_runtimes
+# Fills INSTALLED_RUNTIMES with every supported runtime whose Homebrew formula
+# is installed, printing a line for each runtime.
+detect_installed_runtimes() {
+	local runtime config formula
+	INSTALLED_RUNTIMES=()
+	printf "\n\033[1;36m=== Detecting installed runtimes via Homebrew ===\033[0m\n"
+	if ! command -v brew >/dev/null 2>&1; then
+		printf "\033[1;31m✗ brew not found, so installed runtimes cannot be detected. Specify one with -r <runtime> (%s)\033[0m\n" "${SUPPORTED_RUNTIMES[*]}"
+		return 1
+	fi
+	for runtime in "${SUPPORTED_RUNTIMES[@]}"; do
+		# The formula is the last line of the runtime's config.
+		config=$(get_runtime_config "${runtime}")
+		formula=${config##*$'\n'}
+		if brew list --formula "${formula}" >/dev/null 2>&1; then
+			printf "\033[1;32m✓ Detected %s (formula %s)\033[0m\n" "${runtime}" "${formula}"
+			INSTALLED_RUNTIMES+=("${runtime}")
+		else
+			printf "\033[1;33m- Skipped %s: formula %s not installed\033[0m\n" "${runtime}" "${formula}"
+		fi
+	done
+}
+
+RUNTIME=""
 MODE="all"
 
 while [[ $# -gt 0 ]]; do
@@ -125,4 +153,18 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-setup_runtime "${RUNTIME}" "${MODE}"
+if [[ -n "${RUNTIME}" ]]; then
+	setup_runtime "${RUNTIME}" "${MODE}"
+	exit
+fi
+
+detect_installed_runtimes || exit 1
+if ((${#INSTALLED_RUNTIMES[@]} == 0)); then
+	printf "\033[1;33m⚠ No supported runtime is installed via Homebrew. Nothing to set up\033[0m\n"
+	exit 0
+fi
+status=0
+for runtime in "${INSTALLED_RUNTIMES[@]}"; do
+	setup_runtime "${runtime}" "${MODE}" || status=1
+done
+exit "${status}"
