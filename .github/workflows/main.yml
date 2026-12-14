@@ -101,6 +101,13 @@ jobs:
         if: ${{ runner.os == 'Linux' }}
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zsh
 
+      # The hooks under test run as "bash <hook>" and need bash 4 or later,
+      # which common/.Brewfile installs on a Mac; the macOS image only has the
+      # bash 3.2 at /bin/bash.
+      - name: Install bash
+        if: ${{ runner.os == 'macOS' }}
+        run: brew install bash
+
       - name: Test ast-grep rules
         run: ast-grep test -c genai/lint/ast-grep/sgconfig.yml --skip-snapshot-tests
 

@@ -4,6 +4,9 @@ cask_args appdir: "/Applications"
 tap "stablyai/orca"
 
 # brew "awsume"
+# The genai hooks run as "bash <hook>" and use bash 4 builtins such as mapfile,
+# which the bash 3.2 at /bin/bash lacks.
+brew "bash"
 brew "bash-completion"
 brew "coreutils"
 brew "curl"
