@@ -76,13 +76,23 @@ Bashツールで `command aws configure list-profiles` を実行し、`<AWS_PROF
 
 ### `op` がある場合
 
-`aws` が `op plugin run -- aws` のシェル関数になっている前提です。Claude Code の Bashツールには TTY がないため、`op plugin run` は認証情報の選択プロンプトで `interactive IO not available` となり失敗します。`expect` で疑似端末を与え、選択プロンプトに Enter を送って先頭の候補を選びます（`log_user 0` で `expect` の画面出力も抑止します）。
+`aws` が `op plugin run -- aws` のシェル関数になっている前提です。1Password に保存しているのは基幹 IAM ユーザーのアクセスキーで、そこからのスイッチロール（`sts:AssumeRole`）は社内プロキシ（ElasticGate）経由でなければ拒否されます。そのため `op` にだけ `HTTPS_PROXY=socks5h://proxy.classmethod.jp:1080` を渡します。`op` は Go 製で、SOCKS5 プロキシをそのまま使えるため、Privoxy は不要です。スイッチした後のロールでの操作は制限されないので、書き出した認証情報を使うときにプロキシは要りません。
+
+まずBashツールで社内プロキシに接続できるか確かめます。
+
+```bash
+curl -x socks5h://proxy.classmethod.jp:1080 -s -m 10 https://checkip.amazonaws.com
+```
+
+`13.231.11.115` か `13.231.60.144` が返らない場合は、社内プロキシに接続できていません。Cloudflare WARP を ON にするようユーザーに依頼し、完了を待ってから再実行してください。社内プロキシには WARP 経由でしか接続できないためです。
+
+Claude Code の Bashツールには TTY がないため、`op plugin run` は認証情報の選択プロンプトで `interactive IO not available` となり失敗します。`expect` で疑似端末を与え、選択プロンプトに Enter を送って先頭の候補を選びます（`log_user 0` で `expect` の画面出力も抑止します）。
 
 ```bash
 expect -c '
 set timeout 60
 log_user 0
-spawn bash -c {umask 077; op plugin run -- aws configure export-credentials --profile <AWS_PROFILE_NAME> --format env > <PROFILE_PATH>}
+spawn bash -c {umask 077; HTTPS_PROXY=socks5h://proxy.classmethod.jp:1080 op plugin run -- aws configure export-credentials --profile <AWS_PROFILE_NAME> --format env > <PROFILE_PATH>}
 expect {
   {Locate your AWS Access Key} { sleep 0.5; send "\r"; exp_continue }
   timeout { puts "timeout"; exit 2 }
@@ -95,7 +105,10 @@ exit $value
 
 - `spawn` 先の bash には zsh の `aws` 関数が引き継がれないため、`op plugin run -- aws` を明示します
 - 1Password プラグインは `--profile` で指定したプロファイルの `role_arn` を読み、ロールの引き受けまで行います
+- `op` は 1Password への通信にも `HTTPS_PROXY` を使うため、1Password との通信も社内プロキシを通ります
 - リージョン取得は認証不要なので `command aws` で 1Password を経由させません
+
+`AccessDenied` で失敗し、メッセージに `cm-DenyAllOutsideAllowedIPs` が含まれる場合は、プロキシを通っていません。WARP が ON か、プロキシの疎通確認から確かめ直してください。`cm-DenyAllOutsideAllowedIPs` を含まない `not authorized to perform: sts:AssumeRole` は、ロールの信頼ポリシーなどプロキシとは別の原因で拒否されています。その場合はエラーをユーザーに示して止まり、別のプロファイルを使うか確認してください。
 
 ### `op` がない場合
 
@@ -116,7 +129,7 @@ exit $value
 コマンドが失敗またはタイムアウトした場合、MFA 入力など想定外のプロンプトが出ている可能性があります。ユーザーに以下を `!` プレフィックス付きでプロンプトに入力して実行するよう依頼し、完了を待ってから次に進んでください。
 
 ```bash
-! (umask 077; aws configure export-credentials --profile <AWS_PROFILE_NAME> --format env > <PROFILE_PATH> && echo "export AWS_REGION=$(command aws configure get region --profile <AWS_PROFILE_NAME> || echo ap-northeast-1)" >> <PROFILE_PATH>)
+! (umask 077; HTTPS_PROXY=socks5h://proxy.classmethod.jp:1080 aws configure export-credentials --profile <AWS_PROFILE_NAME> --format env > <PROFILE_PATH> && echo "export AWS_REGION=$(command aws configure get region --profile <AWS_PROFILE_NAME> || echo ap-northeast-1)" >> <PROFILE_PATH>)
 ```
 
 # 認証の確認
