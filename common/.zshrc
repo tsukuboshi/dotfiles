@@ -1,5 +1,5 @@
 # Set aws tmp profile
-export SSO_PROFILE="${TMPDIR%/}/sso_profile"
+export SSO_PROFILE="$(getconf DARWIN_USER_TEMP_DIR)sso_profile"
 
 # Set the prompt
 _colorize_prompt() {

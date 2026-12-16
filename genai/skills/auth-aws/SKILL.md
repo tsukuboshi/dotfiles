@@ -20,15 +20,11 @@ argument-hint: "[env-vars | profile-name]"
 Bashツールで以下を実行し、出力をプロファイルファイルの絶対パス `<PROFILE_PATH>` として使用してください。
 
 ```bash
-if [ -n "$SSO_PROFILE" ]; then
-  echo "$SSO_PROFILE"
-else
-  tmp="${TMPDIR:-/tmp}"
-  echo "${tmp%/}/sso_profile"
-fi
+echo "${SSO_PROFILE:-$(getconf DARWIN_USER_TEMP_DIR)sso_profile}"
 ```
 
 フォールバックのパスは `common/.zshrc` の `SSO_PROFILE` 定義と一致させてください。zshプロンプトが同じファイルを読んでプロファイル名を表示するためです（書き込みから1時間で表示対象外になります）。
+`$TMPDIR` ではなく `getconf DARWIN_USER_TEMP_DIR` を使うのは、sandbox などで `$TMPDIR` が書き換えられても、同じユーザー専用の一時ディレクトリを指すためです。
 
 # 認証情報の取得
 
