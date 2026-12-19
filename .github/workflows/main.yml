@@ -148,6 +148,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-toast-notify.sh
 
+      - name: Test the plan check hook
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-plan-lint.sh
+
       - name: Test the setup script targets
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-setup-targets.sh
