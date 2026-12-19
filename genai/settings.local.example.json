@@ -1,0 +1,32 @@
+{
+	"permissions": {
+		"allow": [
+			"WebFetch(domain:<docs-host>)",
+			"mcp__<server>__<read-only-tool>"
+		],
+		"deny": ["mcp__<server>__<write-tool>"]
+	},
+	"skillOverrides": {
+		"<skill-name>": "off"
+	},
+	"enabledPlugins": {
+		"playwright@claude-plugins-official": false,
+		"<plugin>@<org-marketplace>": false
+	},
+	"sandbox": {
+		"enabled": false,
+		"allowUnsandboxedCommands": false,
+		"network": {
+			"allowedDomains": [
+				"registry.npmjs.org",
+				"pypi.org",
+				"files.pythonhosted.org"
+			]
+		},
+		"filesystem": {
+			"allowWrite": ["/tmp"],
+			"denyWrite": ["~/.bashrc", "~/.zshrc", "~/.ssh"],
+			"denyRead": ["./.env", "./secrets", "~/.ssh", "~/.aws/credentials"]
+		}
+	}
+}

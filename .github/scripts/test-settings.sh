@@ -90,5 +90,20 @@ else
 	fail "genai/settings.json runs git-branch-guard.sh before Bash" "no such PreToolUse hook"
 fi
 
+# A new Mac copies genai/settings.local.example.json to the untracked
+# genai/settings.local.json that claude-exec loads, so the sample must parse
+# and keep the sandbox block that genai/settings.json leaves out, without the
+# escape hatches a copy would carry over: retries through dangerouslyDisableSandbox,
+# commands run unsandboxed, and broad hosts such as github.com that can take
+# whatever a command reads.
+if output=$(jq -e '.sandbox.allowUnsandboxedCommands == false
+	and (.sandbox | has("excludedCommands") | not)
+	and ([.sandbox.network.allowedDomains[]? | select(test("github\\.com$"))] | length == 0)' \
+	genai/settings.local.example.json 2>&1); then
+	pass
+else
+	fail "genai/settings.local.example.json keeps a strict sandbox block" "${output:-no such file}"
+fi
+
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))

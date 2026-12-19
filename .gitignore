@@ -1,0 +1,3 @@
+# Track the samples of machine-local files that *.local and *.local.* in common/.gitignore_global ignore
+!*.local.example
+!*.local.example.*

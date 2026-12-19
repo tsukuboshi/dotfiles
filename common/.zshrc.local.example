@@ -1,0 +1,9 @@
+# Copy this file to common/.zshrc.local, which make link links to ~/.zshrc.local and stays out of git
+
+# 1Password reference to the `claude setup-token` token that claude-ent in .zlogin reads with op read
+export CLAUDE_ENT_TOKEN_REF='op://<vault>/<item>/<field>'
+
+# Directories, glob patterns allowed, under which claude in .zlogin runs claude-ent in place of claude-team
+CLAUDE_ENT_DIRS=(
+  "$HOME/src/github.com/<org>/*"
+)

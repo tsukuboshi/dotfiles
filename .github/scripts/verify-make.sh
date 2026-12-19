@@ -45,7 +45,7 @@ expect_dir_links() {
 # common/link.sh, which skips the same entries.
 for dotfile in "${root}/common"/.??*; do
 	case "${dotfile##*/}" in
-	.git | .github | .DS_Store) continue ;;
+	.git | .github | .DS_Store | *.example) continue ;;
 	*) ;;
 	esac
 	expect_link "${HOME}/${dotfile##*/}" "${dotfile}"
