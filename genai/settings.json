@@ -239,6 +239,15 @@
             "command": "bash ~/dotfiles/genai/hooks/toast-notify.sh"
           }
         ]
+      },
+      {
+        "matcher": "ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/plan-lint.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [

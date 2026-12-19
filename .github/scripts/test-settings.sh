@@ -59,6 +59,16 @@ else
 	fail "genai/settings.json runs toast-notify.sh before AskUserQuestion and ExitPlanMode" "no such PreToolUse hook"
 fi
 
+# plan-lint.sh turns a plan back before the user is asked to approve it, which
+# nothing else would catch going missing.
+if jq -e '.hooks.PreToolUse[] | select(.matcher == "ExitPlanMode")
+  | .hooks[] | select(.command == "bash ~/dotfiles/genai/hooks/plan-lint.sh")' \
+	genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json runs plan-lint.sh before ExitPlanMode" "no such PreToolUse hook"
+fi
+
 # toast-notify.sh notifies a permission dialog from the PermissionRequest
 # hook, since the Notification hook did not fire for a dialog that a
 # PreToolUse hook asked for in auto mode.
