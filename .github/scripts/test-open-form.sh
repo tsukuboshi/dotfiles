@@ -16,9 +16,13 @@ REPO_URL="https://github.com/owner/repo"
 FAILED=0
 PASSED=0
 
-body_file=$(mktemp)
-template_file=$(mktemp)
-trap 'rm -f "$body_file" "$template_file"' EXIT
+# A template, since mktemp alone ignores TMPDIR on macOS and a sandbox may
+# allow writes only under TMPDIR.
+tmp=${TMPDIR:-/tmp}
+body_file=$(mktemp "${tmp%/}/test-open-form.XXXXXX")
+template_file=$(mktemp "${tmp%/}/test-open-form.XXXXXX")
+stub_dir=$(mktemp -d "${tmp%/}/test-open-form.XXXXXX")
+trap 'rm -f "$body_file" "$template_file" "$stub_dir"/*; rmdir "$stub_dir"' EXIT
 
 pass() {
 	PASSED=$((PASSED + 1))
@@ -153,6 +157,31 @@ if ((RC == 0)) && [[ "${OUTPUT}" == *"gitleaks is not installed"* ]]; then
 	pass
 else
 	fail "issue: a missing linter is reported as skipped" "got exit ${RC}: ${OUTPUT}"
+fi
+
+# A rumdl stub that records the file it is given, so the test sees where the
+# script keeps its working copy: under TMPDIR, the one place a sandbox may let
+# it write.
+cat >"${stub_dir}/rumdl" <<'EOF'
+#!/bin/sh
+for a; do f=$a; done
+printf '%s\n' "$f" >>"$RUMDL_ARGS_LOG"
+EOF
+chmod +x "${stub_dir}/rumdl"
+work_tmp="${stub_dir}/tmp"
+mkdir "${work_tmp}"
+OUTPUT=$(printf '%s' "${ISSUE_BODY}" >"${body_file}" &&
+	RUMDL_ARGS_LOG="${stub_dir}/rumdl.args" TMPDIR="${work_tmp}" \
+		PATH="${stub_dir}:/usr/bin:/bin:${jq_dir}" \
+		bash "${ISSUE_ARGS[@]}" --body-file "${body_file}" --dry-run 2>&1)
+RC=$?
+seen=$(head -n 1 "${stub_dir}/rumdl.args" 2>/dev/null)
+rmdir "${work_tmp}" 2>/dev/null
+if ((RC == 0)) && [[ "${seen}" == "${work_tmp}/"* ]]; then
+	pass
+else
+	fail "issue: the working copy of the body is made under TMPDIR" \
+		"want a path under ${work_tmp}, got '${seen}', exit ${RC}: ${OUTPUT}"
 fi
 
 # refuse

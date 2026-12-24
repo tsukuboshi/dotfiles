@@ -130,7 +130,10 @@ check_tool() {
 }
 
 # The checks read a formatted copy, so the caller's file stays as written.
-work_file=$(mktemp)
+# A template, since mktemp alone ignores TMPDIR on macOS and a sandbox may
+# allow writes only under TMPDIR.
+tmp=${TMPDIR:-/tmp}
+work_file=$(mktemp "${tmp%/}/open_form.XXXXXX") || exit 1
 trap 'rm -f "$work_file"' EXIT
 cp "${body_file}" "${work_file}"
 
