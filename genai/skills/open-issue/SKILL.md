@@ -112,7 +112,7 @@ git remote get-url origin
 
 次に、Issueボディをスクラッチパッドなどの一時ファイルに Write で書き出してください。
 
-最後に、`open_form.sh` で Issueボディを検査し、通ったときだけ Issue 作成ページを開いてください。ブラウザ起動コマンドはサンドボックス内では実行できないため、必ず`dangerouslyDisableSandbox: true`を指定して実行してください。
+最後に、`open_form.sh` で Issueボディを検査し、通ったときだけ Issue 作成ページを開いてください。以下のコマンドは書かれたとおりの形で、単独のコマンドとして実行してください。`cd`、パイプ、リダイレクト、変数の前置き、`&&` や `;` での連結を付けると、ブラウザを開けずに失敗します。
 
 ```bash
 bash ~/.claude/skills/open-issue/scripts/open_form.sh issue --repo-url REPO_URL --title "Issueタイトル" --body-file ボディのファイル --template テンプレートのパス --labels "選択したラベル"

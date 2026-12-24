@@ -161,7 +161,7 @@ git remote get-url origin
 
 次に、PRボディをスクラッチパッドなどの一時ファイルに Write で書き出してください。
 
-最後に、`open_form.sh` で PRボディを検査し、通ったときだけ PR 作成ページを開いてください。ブラウザ起動コマンドはサンドボックス内では実行できないため、必ず`dangerouslyDisableSandbox: true`を指定して実行してください。
+最後に、`open_form.sh` で PRボディを検査し、通ったときだけ PR 作成ページを開いてください。以下のコマンドは書かれたとおりの形で、単独のコマンドとして実行してください。`cd`、パイプ、リダイレクト、変数の前置き、`&&` や `;` での連結を付けると、ブラウザを開けずに失敗します。
 
 ```bash
 bash ~/.claude/skills/open-pr/scripts/open_form.sh pr --repo-url REPO_URL --base BASE_BRANCH --compare COMPARE_BRANCH --title "PRタイトル" --body-file ボディのファイル --template テンプレートのパス --labels "選択したラベル"

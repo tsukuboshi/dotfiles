@@ -98,7 +98,7 @@ git diff DIFF_RANGE
 
 # 5. 確かめる
 
-Chrome はサンドボックス内ではプロファイルを作れず、CDN にも届かないため、`dangerouslyDisableSandbox: true` を指定して実行します。
+以下のコマンドは書かれたとおりの形で、単独のコマンドとして実行します。`cd`、パイプ、リダイレクト、変数の前置き、`&&` や `;` での連結を付けると、Chrome がプロファイルを作れず、CDN にも届かずに失敗します。
 
 ```bash
 bash ~/.claude/skills/visualize-diff/scripts/verify_page.sh /tmp/visualize-diff/<対象名>.html
@@ -111,7 +111,7 @@ bash ~/.claude/skills/visualize-diff/scripts/verify_page.sh /tmp/visualize-diff/
 
 # 6. 開く
 
-`dangerouslyDisableSandbox: true` を指定して開きます。
+5 と同じく、書かれたとおりの形で、単独のコマンドとして開きます。
 
 ```bash
 open /tmp/visualize-diff/<対象名>.html

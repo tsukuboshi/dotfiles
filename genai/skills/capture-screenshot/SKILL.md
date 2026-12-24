@@ -38,7 +38,7 @@ Claude in Chrome の `navigate` / `get_page_text` / `read_page` で対象ペー�
 
 Chrome のウィンドウは複数開いている前提で扱います。`window 1` は撮影対象とは別のウィンドウを指す事があるため、URL で特定したウィンドウ ID を 4 段階すべてで使い回してください。
 
-AppleScript は `scripts/` のスクリプトにまとめてあり、以下のコマンドは書かれたとおりの形（`bash ~/.claude/skills/...`）で実行してください。この形で `permissions.allow` に登録してあるため、auto モードの分類器を通らずにすぐ実行されます。
+AppleScript は `scripts/` のスクリプトにまとめてあり、以下のコマンドは書かれたとおりの形（`bash ~/.claude/skills/...`）で、単独のコマンドとして実行してください。`cd`、パイプ、リダイレクト、変数の前置き、`&&` や `;` での連結を付けると、Chrome を操作できずに失敗します。この形で `permissions.allow` に登録してあるため、auto モードの分類器を通らずにすぐ実行されます。
 
 ## 2-1. 対象ウィンドウを特定し、元の bounds を控える
 
