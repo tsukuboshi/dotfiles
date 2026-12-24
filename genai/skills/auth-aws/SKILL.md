@@ -26,6 +26,8 @@ echo "${SSO_PROFILE:-$(getconf DARWIN_USER_TEMP_DIR)sso_profile}"
 フォールバックのパスは `common/.zshrc` の `SSO_PROFILE` 定義と一致させてください。zshプロンプトが同じファイルを読んでプロファイル名を表示するためです（書き込みから1時間で表示対象外になります）。
 `$TMPDIR` ではなく `getconf DARWIN_USER_TEMP_DIR` を使うのは、sandbox などで `$TMPDIR` が書き換えられても、同じユーザー専用の一時ディレクトリを指すためです。
 
+Bashツールが Claude Code のサンドボックス内で動くセッションでは、このディレクトリへの書き込みが拒否されます。以降の手順で Bashツールから `<PROFILE_PATH>` を書き換える操作（`echo ... >>`、`chmod`）は、同じコマンドを `!` プレフィックス付きで実行するようユーザーに依頼し、完了を待ってから次に進んでください。読み取り（`source`）はサンドボックス内でも行えます。
+
 # 認証情報の取得
 
 ## A: `export` 形式の環境変数の場合
