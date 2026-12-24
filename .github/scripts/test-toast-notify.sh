@@ -7,7 +7,7 @@ set -u
 root=$(git rev-parse --show-toplevel) || exit 1
 HOOK="${root}/genai/hooks/toast-notify.sh"
 # Left to the OS to clear, since a recursive rm is not used in scripts here.
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-toast-notify.XXXXXX")
 FAILED=0
 PASSED=0
 

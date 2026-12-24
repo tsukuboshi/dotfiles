@@ -10,7 +10,7 @@ GENAI="${root}/genai/setup.sh"
 EDITOR_SETUP="${root}/editor/setup.sh"
 RUNTIME_SETUP="${root}/runtime/setup.sh"
 # Left to the OS to clear, since a recursive rm is not used in scripts here.
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-setup-targets.XXXXXX")
 FAILED=0
 PASSED=0
 

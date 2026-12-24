@@ -8,7 +8,7 @@ set -u
 
 root=$(git rev-parse --show-toplevel) || exit 1
 STATUSLINE_DIR="${root}/genai/statusline"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-statusline.XXXXXX")
 # render.sh copies the rate limits here, so the cases never touch ~/.claude.
 export CLAUDE_RATE_LIMITS_FILE="${WORK}/rate-limits.json"
 FAILED=0

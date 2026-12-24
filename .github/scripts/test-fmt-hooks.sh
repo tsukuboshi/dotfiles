@@ -9,7 +9,7 @@ set -u
 
 root=$(git rev-parse --show-toplevel) || exit 1
 HOOKS_DIR="${root}/genai/hooks"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-fmt-hooks.XXXXXX")
 FAILED=0
 PASSED=0
 

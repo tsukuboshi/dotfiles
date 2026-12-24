@@ -11,7 +11,7 @@ set -u
 
 root=$(git rev-parse --show-toplevel) || exit 1
 MCP_DIR="${root}/genai/mcp/aws-pricing"
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-aws-pricing-mcp.XXXXXX")
 FAILED=0
 PASSED=0
 

@@ -11,7 +11,7 @@ SCRIPT="${root}/genai/skills/visualize-diff/scripts/verify_page.sh"
 FAILED=0
 PASSED=0
 
-work=$(mktemp -d)
+work=$(mktemp -d "${TMPDIR:-/tmp}/test-verify-page.XXXXXX")
 html="${work}/page.html"
 shot="${work}/page-shot.png"
 dom_file="${work}/dom.html"

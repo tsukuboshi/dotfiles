@@ -7,7 +7,7 @@ set -u
 root=$(git rev-parse --show-toplevel) || exit 1
 HOOK="${root}/genai/hooks/sleep-grace.sh"
 # Left to the OS to clear, since a recursive rm is not used in scripts here.
-WORK=$(mktemp -d)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-sleep-grace.XXXXXX")
 export CLAUDE_SLEEP_GRACE_DIR="${WORK}/state/grace"
 unset CLAUDE_SLEEP_GRACE_SECONDS
 FAILED=0

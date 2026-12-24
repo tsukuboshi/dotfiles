@@ -17,19 +17,19 @@ HOOKS_DIR="${root}/genai/hooks"
 FAILED=0
 PASSED=0
 
-settings_file=$(mktemp)
+settings_file=$(mktemp "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
 trap 'rm -f "$settings_file"' EXIT
 
 # chrome-tool-guard.sh records tab URLs here instead of in the user's state.
 # The directory is left to the OS to clear, since a recursive rm is not used
 # in scripts here.
-XDG_STATE_HOME=$(mktemp -d)
+XDG_STATE_HOME=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
 export XDG_STATE_HOME
 
 # chrome-tool-guard.sh reads registered script hashes from a file next to
 # itself, so it runs from a copy here instead of beside the user's own list.
 # Left to the OS to clear, like XDG_STATE_HOME above.
-chrome_hooks_dir=$(mktemp -d)
+chrome_hooks_dir=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
 cp "${HOOKS_DIR}/chrome-tool-guard.sh" "${chrome_hooks_dir}/"
 allowed_sha256_file="${chrome_hooks_dir}/chrome-tool-guard.allowed-sha256"
 
@@ -241,7 +241,7 @@ expect_silent "config: policy settings pass because they cannot be blocked" "${G
 # develop, so the guard has a default branch to resolve besides main and
 # master. Left to the OS to clear, like XDG_STATE_HOME above.
 G=git-push-guard.sh
-push_repo=$(mktemp -d)
+push_repo=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
 git -C "${push_repo}" init -q -b main
 git -C "${push_repo}" -c user.name=test -c user.email=test@example.com \
 	commit -q --allow-empty -m init
@@ -352,7 +352,7 @@ expect_pretool "push: unreadable input is denied" "${G}" 'not json' deny
 # A throwaway repository with an alias that force-deletes under another name.
 # Left to the OS to clear, like XDG_STATE_HOME above.
 G=git-branch-guard.sh
-branch_repo=$(mktemp -d)
+branch_repo=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
 git -C "${branch_repo}" init -q -b main
 git -C "${branch_repo}" config alias.nuke 'branch -D'
 
@@ -396,7 +396,7 @@ expect_pretool "branch: unreadable input asks" "${G}" 'not json' ask
 
 # Without jq the guard asks on any input that mentions branch. It runs with a
 # PATH holding only cat and git, from a directory left to the OS to clear.
-no_jq_path=$(mktemp -d)
+no_jq_path=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
 ln -s "$(command -v cat)" "$(command -v git)" "${no_jq_path}/"
 OUTPUT=$(branch_input 'git branch -d feature' | PATH=${no_jq_path} "${BASH}" "${HOOKS_DIR}/${G}" 2>&1)
 if [[ "$(jq -r '.hookSpecificOutput.permissionDecision // empty' <<<"${OUTPUT}" 2>/dev/null)" == ask ]]; then
