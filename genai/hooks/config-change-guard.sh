@@ -18,8 +18,8 @@ fi
 
 # Block bypassPermissions mode. Sandbox keys stay unchecked on purpose: the
 # untracked genai/settings.local.json, which the claude shell functions load
-# with --settings, keeps sandbox disabled, so guarding them would block every
-# edit to that file.
+# with --settings and link into each project's .claude, keeps sandbox
+# disabled, so guarding them would block every edit to that file.
 if [[ -f "${FILE_PATH}" ]] &&
 	jq -e '.permissions.defaultMode == "bypassPermissions"' "${FILE_PATH}" >/dev/null 2>&1; then
 	printf '{"decision":"block","reason":"bypassPermissions is not allowed for security reasons"}\n'

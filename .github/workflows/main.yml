@@ -156,6 +156,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-setup-targets.sh
 
+      - name: Test the local settings link
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-link-local-settings.sh
+
   make:
     name: Make
     runs-on: macos-latest

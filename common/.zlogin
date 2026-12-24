@@ -334,8 +334,10 @@ alias dcd='docker compose down'
 
 alias cus='open https://claude.ai/new#settings/usage'
 # Run the claude executable, bypassing the claude function below, with the machine-local settings in genai/settings.local.json, which stays out of git, when it exists
+# The project's .claude/settings.local.json is linked to the same file first, since Claude Code reads its sandbox keys from there but not from --settings
 function claude-exec (){
   local LOCAL_SETTINGS="${HOME}/dotfiles/genai/settings.local.json"
+  bash "${HOME}/dotfiles/genai/link-local-settings.sh" "${LOCAL_SETTINGS}" "${PWD}"
   if [ -f "${LOCAL_SETTINGS}" ]; then
     command claude --settings "${LOCAL_SETTINGS}" "$@"
   else
