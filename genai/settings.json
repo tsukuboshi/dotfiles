@@ -193,6 +193,15 @@
     "defaultMode": "auto",
     "disableBypassPermissionsMode": "disable"
   },
+  "sandbox": {
+    "filesystem": {
+      "allowWrite": ["~/.cache/uv"],
+      "allowRead": [
+        "/**/site-packages/botocore/credentials.py",
+        "/**/site-packages/botocore/__pycache__/credentials.*.pyc"
+      ]
+    }
+  },
   "hooks": {
     "PreToolUse": [
       {

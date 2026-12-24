@@ -92,7 +92,7 @@ fi
 
 # A new Mac copies genai/settings.local.example.json to the untracked
 # genai/settings.local.json that claude-exec loads, so the sample must parse
-# and keep the sandbox block that genai/settings.json leaves out, without the
+# and keep the sandbox keys that genai/settings.json leaves out, without the
 # escape hatches a copy would carry over: retries through dangerouslyDisableSandbox,
 # commands run unsandboxed, and broad hosts such as github.com that can take
 # whatever a command reads.
