@@ -105,5 +105,18 @@ else
 	fail "genai/settings.local.example.json keeps a strict sandbox block" "${output:-no such file}"
 fi
 
+# Antigravity CLI settings are linked to ~/.gemini/antigravity-cli/settings.json.
+# Keep the official schema, terminal sandbox, and core destructive-command guards.
+if output=$(jq -e '."$schema" == "https://antigravity.google/schemas/v1/settings.json"
+	and .enableTerminalSandbox == true
+	and ([.permissions.deny[]? | select(. == "command(rm)")] | length == 1)
+	and ([.permissions.ask[]? | select(. == "command(git push)")] | length == 1)
+	and ([.permissions.ask[]? | select(. == "command(git branch -D)")] | length == 1)' \
+	genai/agy_settings.json 2>&1); then
+	pass
+else
+	fail "genai/agy_settings.json keeps schema, sandbox, and safety rules" "${output:-no such file}"
+fi
+
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))

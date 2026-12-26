@@ -1,7 +1,7 @@
 #!/bin/bash
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-SUPPORTED_AGENTS=(claude codex kiro)
+SUPPORTED_AGENTS=(claude codex kiro agy)
 
 get_agent_config() {
 	local agent_name=$1
@@ -33,6 +33,15 @@ get_agent_config() {
 		echo "steering"
 		echo "kiro-cli"
 		;;
+	agy)
+		echo "agy"
+		echo "${HOME}/.gemini/config"
+		echo "AGENTS.md"
+		echo "agy_settings.json"
+		echo "skills"
+		echo "rules"
+		echo "antigravity-cli"
+		;;
 	*)
 		echo ""
 		echo ""
@@ -49,8 +58,8 @@ show_agent_usage() {
 	echo "Usage: $0 [OPTIONS]"
 	echo ""
 	echo "OPTIONS:"
-	echo "  -a, --agent AGENT          Specify agent (claude, codex, kiro, default: every"
-	echo "                             agent whose Homebrew cask is installed)"
+	echo "  -a, --agent AGENT          Specify agent (claude, codex, kiro, agy, default:"
+	echo "                             every agent whose Homebrew cask is installed)"
 	echo "  -l, --link-files-only      Link configuration files only (no apm install)"
 	echo "  -i, --install-apm-only     Install apm-managed skills only (no link)"
 	echo "  (no option)                Execute all operations (default)"
@@ -60,9 +69,11 @@ show_agent_usage() {
 	echo "  $0 --agent claude          # Execute all operations for Claude"
 	echo "  $0 -a codex                # Execute all operations for Codex"
 	echo "  $0 -a kiro                 # Execute all operations for Kiro"
+	echo "  $0 -a agy                  # Execute all operations for Antigravity CLI"
 	echo "  $0 -l                      # Link configuration files for every installed agent"
 	echo "  $0 -a codex -l             # Link Codex configuration files only"
 	echo "  $0 -a kiro -l              # Link Kiro configuration files only"
+	echo "  $0 -a agy -l               # Link Antigravity CLI configuration files only"
 	echo "  $0 -i                      # Install apm-managed skills only"
 	echo "  $0 -a codex -i             # Install apm-managed skills only"
 	echo "  $0 -a kiro -i              # Install apm-managed skills only"
@@ -143,6 +154,15 @@ link_agent_config() {
 			mkdir -p "${agents_dir}"
 		fi
 		ln -fsvn "${SCRIPT_DIR}/${main_settings_filename}" "${agents_dir}/${main_settings_filename}"
+	elif [[ "${agent_name}" = "agy" ]]; then
+		# Antigravity CLI settings live under ~/.gemini/antigravity-cli/, while
+		# global AGENTS.md, skills and rules live under ~/.gemini/config/.
+		local cli_dir="${HOME}/.gemini/antigravity-cli"
+		if [[ ! -d "${cli_dir}" ]]; then
+			printf "\033[1;33m⚠ Directory does not exist. Creating: %s\033[0m\n" "${cli_dir}"
+			mkdir -p "${cli_dir}"
+		fi
+		ln -fsvn "${SCRIPT_DIR}/${main_settings_filename}" "${cli_dir}/settings.json"
 	else
 		ln -fsvn "${SCRIPT_DIR}/${main_settings_filename}" "${config_path}/${main_settings_filename}"
 		# Claude Code reads subagent definitions from ~/.claude/agents/.

@@ -113,6 +113,8 @@ expect_calls() {
 CLAUDE_LINK=.claude/CLAUDE.md
 CODEX_LINK=.codex/AGENTS.md
 KIRO_LINK=.kiro/steering/AGENTS.md
+AGY_LINK=.gemini/config/AGENTS.md
+AGY_SETTINGS_LINK=.gemini/antigravity-cli/settings.json
 VSCODE_LINK="Library/Application Support/Code/User/settings.json"
 CURSOR_LINK="Library/Application Support/Cursor/User/settings.json"
 MISE_LINK=.config/mise/config.toml
@@ -124,9 +126,12 @@ expect_eq "genai all subset: exit code" 0 "${RC}"
 expect_linked "genai all subset: claude linked" "${CLAUDE_LINK}" yes
 expect_linked "genai all subset: codex not linked" "${CODEX_LINK}" no
 expect_linked "genai all subset: kiro linked" "${KIRO_LINK}" yes
+expect_linked "genai all subset: agy not linked" "${AGY_LINK}" no
+expect_linked "genai all subset: agy settings not linked" "${AGY_SETTINGS_LINK}" no
 expect_calls "genai all subset: apm once" "${APM_LOG}" 1
 expect_output "genai all subset: detected" "Detected claude"
 expect_output "genai all subset: skipped" "Skipped codex"
+expect_output "genai all subset: skipped agy" "Skipped agy"
 
 # 2. -l without -a links the same agents and leaves apm alone.
 run_setup "${FAKE_DIR}" "claude-code kiro-cli" "${GENAI}" -l
@@ -134,6 +139,7 @@ expect_eq "genai link subset: exit code" 0 "${RC}"
 expect_linked "genai link subset: claude linked" "${CLAUDE_LINK}" yes
 expect_linked "genai link subset: codex not linked" "${CODEX_LINK}" no
 expect_linked "genai link subset: kiro linked" "${KIRO_LINK}" yes
+expect_linked "genai link subset: agy not linked" "${AGY_LINK}" no
 expect_calls "genai link subset: apm not called" "${APM_LOG}" 0
 
 # 3. With no agent installed, genai warns and sets up nothing.
@@ -143,6 +149,8 @@ expect_output "genai none: warning" "No supported agent"
 expect_linked "genai none: claude not linked" "${CLAUDE_LINK}" no
 expect_linked "genai none: codex not linked" "${CODEX_LINK}" no
 expect_linked "genai none: kiro not linked" "${KIRO_LINK}" no
+expect_linked "genai none: agy not linked" "${AGY_LINK}" no
+expect_linked "genai none: agy settings not linked" "${AGY_SETTINGS_LINK}" no
 expect_calls "genai none: apm not called" "${APM_LOG}" 0
 
 # 4. An explicit -a sets up that agent alone, without asking Homebrew.
@@ -152,6 +160,27 @@ expect_linked "genai -a codex -l: codex linked" "${CODEX_LINK}" yes
 expect_linked "genai -a codex -l: claude not linked" "${CLAUDE_LINK}" no
 expect_calls "genai -a codex -l: brew not called" "${BREW_LOG}" 0
 expect_calls "genai -a codex -l: apm not called" "${APM_LOG}" 0
+
+# 4b. agy is detected from the antigravity-cli cask and links its CLI settings
+# alongside the global AGENTS.md, skills and rules under ~/.gemini/config/.
+run_setup "${FAKE_DIR}" "antigravity-cli" "${GENAI}" -l
+expect_eq "genai detect agy -l: exit code" 0 "${RC}"
+expect_output "genai detect agy -l: detected" "Detected agy \(cask antigravity-cli\)"
+expect_linked "genai detect agy -l: agy AGENTS linked" "${AGY_LINK}" yes
+expect_linked "genai detect agy -l: agy settings linked" "${AGY_SETTINGS_LINK}" yes
+expect_linked "genai detect agy -l: agy skill linked" ".gemini/config/skills/create-commit" yes
+expect_linked "genai detect agy -l: agy rule linked" ".gemini/config/rules/common.md" yes
+expect_linked "genai detect agy -l: claude not linked" "${CLAUDE_LINK}" no
+expect_calls "genai detect agy -l: apm not called" "${APM_LOG}" 0
+
+# 4c. An explicit -a agy -l sets up agy alone, without asking Homebrew.
+run_setup "${FAKE_DIR}" "" "${GENAI}" -a agy -l
+expect_eq "genai -a agy -l: exit code" 0 "${RC}"
+expect_linked "genai -a agy -l: agy AGENTS linked" "${AGY_LINK}" yes
+expect_linked "genai -a agy -l: agy settings linked" "${AGY_SETTINGS_LINK}" yes
+expect_linked "genai -a agy -l: claude not linked" "${CLAUDE_LINK}" no
+expect_calls "genai -a agy -l: brew not called" "${BREW_LOG}" 0
+expect_calls "genai -a agy -l: apm not called" "${APM_LOG}" 0
 
 # 5. Without brew, genai cannot tell what is installed and asks for -a.
 run_setup "${NOBREW_DIR}" "claude-code" "${GENAI}"
