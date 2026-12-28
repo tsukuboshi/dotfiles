@@ -47,6 +47,10 @@ dependencies:
       registry: false
       transport: http
       url: https://knowledge-mcp.global.api.aws
+    - name: claude-code-docs
+      registry: false
+      transport: http
+      url: https://code.claude.com/docs/mcp
     # Credentials are read on every tool call from the file that the auth-aws
     # skill writes, so a re-run of /auth-aws applies without a reconnect.
     # MCP clients pass args without a shell, so bash -c expands $HOME.

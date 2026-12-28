@@ -5514,6 +5514,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: claude-code-docs
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: context7
   runtime: claude
   scope: project
@@ -5542,6 +5551,15 @@ deployments:
 - kind: uri
   target: mcp
   value: aws-pricing
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
+  value: claude-code-docs
   runtime: codex
   scope: project
   owners:
@@ -5578,6 +5596,15 @@ deployments:
 - kind: uri
   target: mcp
   value: aws-pricing
+  runtime: kiro
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
+  value: claude-code-docs
   runtime: kiro
   scope: project
   owners:
@@ -5605,6 +5632,7 @@ deployments:
 mcp_servers:
 - aws-knowledge
 - aws-pricing
+- claude-code-docs
 - context7
 - google-developer-knowledge
 mcp_configs:
@@ -5621,6 +5649,11 @@ mcp_configs:
     - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
     registry: false
     command: bash
+  claude-code-docs:
+    name: claude-code-docs
+    transport: http
+    registry: false
+    url: https://code.claude.com/docs/mcp
   context7:
     name: context7
     transport: stdio
@@ -5643,15 +5676,18 @@ mcp_target_servers:
   claude:
   - aws-knowledge
   - aws-pricing
+  - claude-code-docs
   - context7
   - google-developer-knowledge
   codex:
   - aws-knowledge
   - aws-pricing
+  - claude-code-docs
   - context7
   - google-developer-knowledge
   kiro:
   - aws-knowledge
   - aws-pricing
+  - claude-code-docs
   - context7
   - google-developer-knowledge

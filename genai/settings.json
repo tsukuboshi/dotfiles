@@ -87,6 +87,8 @@
       "mcp__aws-pricing__get_pricing_attribute_values",
       "mcp__aws-pricing__get_pricing_service_attributes",
       "mcp__aws-pricing__get_pricing_service_codes",
+      "mcp__claude-code-docs__query_docs_filesystem_claude_code_docs",
+      "mcp__claude-code-docs__search_claude_code_docs",
       "mcp__claude-in-chrome__find",
       "mcp__claude-in-chrome__get_page_text",
       "mcp__claude-in-chrome__list_connected_browsers",

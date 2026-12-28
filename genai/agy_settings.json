@@ -64,6 +64,7 @@
       "read_url(www.typescriptlang.org)",
       "mcp(aws-knowledge/*)",
       "mcp(aws-pricing/*)",
+      "mcp(claude-code-docs/*)",
       "mcp(context7/*)",
       "mcp(google-developer-knowledge/*)"
     ],
