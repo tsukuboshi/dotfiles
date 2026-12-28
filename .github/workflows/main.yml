@@ -132,9 +132,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-verify-page.sh
 
-      - name: Test the summary script of summarize-activity
+      - name: Test the analysis script of analyze-activity
         if: ${{ !cancelled() }}
-        run: bash .github/scripts/test-summarize-activity.sh
+        run: bash .github/scripts/test-analyze-activity.sh
 
       - name: Test the status line
         if: ${{ !cancelled() }}

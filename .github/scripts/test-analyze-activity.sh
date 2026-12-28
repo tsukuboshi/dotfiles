@@ -1,20 +1,20 @@
 #!/bin/bash
-# Run summarize_activity.sh of the summarize-activity skill against saved
+# Run analyze_activity.sh of the analyze-activity skill against saved
 # ActivityWatch responses (--input) and check the JSON it prints, then check
 # that fetch_activity.sh, which runs outside the sandbox, takes only a date.
 # The sandbox blocks both localhost connections and listening on a port, so
 # no test talks to a server.
-# Usage: bash .github/scripts/test-summarize-activity.sh
+# Usage: bash .github/scripts/test-analyze-activity.sh
 # shellcheck disable=SC2016 # the single-quoted strings are jq programs, expanded by jq
 set -u
 
 root=$(git rev-parse --show-toplevel) || exit 1
-SCRIPT="${root}/genai/skills/summarize-activity/scripts/summarize_activity.sh"
-FETCH="${root}/genai/skills/summarize-activity/scripts/fetch_activity.sh"
+SCRIPT="${root}/genai/skills/analyze-activity/scripts/analyze_activity.sh"
+FETCH="${root}/genai/skills/analyze-activity/scripts/fetch_activity.sh"
 FAILED=0
 PASSED=0
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/test-summarize-activity.XXXXXX")
+work=$(mktemp -d "${TMPDIR:-/tmp}/test-analyze-activity.XXXXXX")
 input="${work}/input.json"
 trap 'rm -f "$input"; rmdir "$work" 2>/dev/null' EXIT
 

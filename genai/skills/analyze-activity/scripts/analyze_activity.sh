@@ -6,7 +6,7 @@
 # It never talks to the server: fetch_activity.sh, the one command of the
 # skill run outside the sandbox, fetches the responses and pipes them in, and
 # the tests pass saved ones.
-# Usage: summarize_activity.sh [YYYYMMDD [YYYYMMDD]] --input <file|-> [--print-query]
+# Usage: analyze_activity.sh [YYYYMMDD [YYYYMMDD]] --input <file|-> [--print-query]
 #   (no date):     the 7 days ending today.
 #   YYYYMMDD:      the 7 days ending that day.
 #   YYYYMMDD YYYYMMDD: the days from the first through the second, both
@@ -35,7 +35,7 @@ usage() {
 
 # fail <message> — reports why the input could not be summarized and exits 1.
 fail() {
-	printf 'summarize_activity.sh: %s\n' "$1" >&2
+	printf 'analyze_activity.sh: %s\n' "$1" >&2
 	exit 1
 }
 
@@ -44,7 +44,7 @@ trap 'fail "集計に失敗しました（${BASH_SOURCE[0]##*/} の ${LINENO} �
 
 # bad_usage <message> — reports a usage error and exits 2.
 bad_usage() {
-	printf 'summarize_activity.sh: %s\n' "$1" >&2
+	printf 'analyze_activity.sh: %s\n' "$1" >&2
 	usage
 	exit 2
 }

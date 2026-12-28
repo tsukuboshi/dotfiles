@@ -1,5 +1,5 @@
 ---
-name: "summarize-activity"
+name: "analyze-activity"
 description: "Summarize a period of ActivityWatch data — active time per day, top apps, window titles, web domains and categories — as tables (Period Default: the 7 days ending today; one YYYYMMDD gives the 7 days ending that day, two give the days from the first through the second). Use this skill when the user asks where their time went or how much they worked — e.g. '今週の作業時間を集計して', '先週何に時間を使った？', 'ActivityWatch のデータをまとめて'."
 argument-hint: "[YYYYMMDD [YYYYMMDD]]"
 ---
@@ -24,12 +24,12 @@ argument-hint: "[YYYYMMDD [YYYYMMDD]]"
 次のコマンドを、書かれたとおりの形で単独のコマンドとして実行します。
 
 ```bash
-bash ~/.claude/skills/summarize-activity/scripts/fetch_activity.sh [YYYYMMDD [YYYYMMDD]]
+bash ~/.claude/skills/analyze-activity/scripts/fetch_activity.sh [YYYYMMDD [YYYYMMDD]]
 ```
 
 サンドボックスは localhost への接続を禁じており、`genai/settings.json` の `sandbox.excludedCommands` はこの形のコマンドだけをサンドボックスの外で実行します。
 `cd`、パイプ、リダイレクト、変数の前置き、`&&` や `;` での連結を付けると、サンドボックスの中で実行されて接続に失敗します。
-同じディレクトリの `summarize_activity.sh` は `fetch_activity.sh` が呼ぶ集計部分なので、直接は実行しません。
+同じディレクトリの `analyze_activity.sh` は `fetch_activity.sh` が呼ぶ集計部分なので、直接は実行しません。
 
 終了コードが 2 のときは、引数を直して実行し直します。日付は実在する `YYYYMMDD` で 2 つまで、開始日は終了日以前、期間は 366 日までです。
 それ以外で 0 でないときは、標準エラーのメッセージをそのままユーザーに伝えて終えます。

@@ -228,10 +228,10 @@
         "/**/site-packages/botocore/credentials.py",
         "/**/site-packages/botocore/__pycache__/credentials.*.pyc"
       ],
-      "denyWrite": ["~/dotfiles/genai/skills/summarize-activity/scripts"]
+      "denyWrite": ["~/dotfiles/genai/skills/analyze-activity/scripts"]
     },
     "excludedCommands": [
-      "bash ~/.claude/skills/summarize-activity/scripts/fetch_activity.sh *"
+      "bash ~/.claude/skills/analyze-activity/scripts/fetch_activity.sh *"
     ]
   },
   "hooks": {

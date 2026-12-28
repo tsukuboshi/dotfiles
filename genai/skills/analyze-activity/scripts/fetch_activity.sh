@@ -1,7 +1,7 @@
 #!/bin/bash
 # Fetch a period of ActivityWatch data from the local server and print its
-# summary from summarize_activity.sh. This is the one command of the
-# summarize-activity skill that sandbox.excludedCommands runs outside the
+# summary from analyze_activity.sh. This is the one command of the
+# analyze-activity skill that sandbox.excludedCommands runs outside the
 # sandbox, which blocks localhost, so it takes nothing but dates: the server
 # is fixed, and every other argument is refused before any request.
 # Usage: fetch_activity.sh [YYYYMMDD [YYYYMMDD]]
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 readonly SERVER=http://127.0.0.1:5600
-summarize="$(dirname "${BASH_SOURCE[0]}")/summarize_activity.sh"
+analyze="$(dirname "${BASH_SOURCE[0]}")/analyze_activity.sh"
 
 usage() {
 	echo "usage: $0 [YYYYMMDD [YYYYMMDD]]" >&2
@@ -28,7 +28,7 @@ done
 # The summarizer refuses impossible dates, a start after the end and a range
 # over 366 days with exit 2; asking it before any request keeps those off the
 # network too.
-bash "${summarize}" "$@" --input - --print-query <<<'{}' >/dev/null
+bash "${analyze}" "$@" --input - --print-query <<<'{}' >/dev/null
 
 # request <path> [curl args...] — prints the response body, or reports why the
 # server could not answer and returns 1. -q skips ~/.curlrc, and the other
@@ -62,8 +62,8 @@ not_json() {
 settings=$(request /api/0/settings)
 saved=$(jq -cn --argjson settings "${settings}" '{settings: $settings}' 2>/dev/null) ||
 	not_json /api/0/settings
-body=$(bash "${summarize}" "$@" --input - --print-query <<<"${saved}")
+body=$(bash "${analyze}" "$@" --input - --print-query <<<"${saved}")
 results=$(request /api/0/query/ -H 'Content-Type: application/json' --data-binary @- <<<"${body}")
 saved=$(jq -cn --argjson settings "${settings}" --argjson query "${results}" '{settings: $settings, query: $query}' 2>/dev/null) ||
 	not_json /api/0/query/
-bash "${summarize}" "$@" --input - <<<"${saved}"
+bash "${analyze}" "$@" --input - <<<"${saved}"
