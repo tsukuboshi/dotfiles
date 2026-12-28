@@ -20,3 +20,8 @@ Without `-t`, the script checks Homebrew and sets up every supported tracker who
 
 The script links `aw-qt.toml`, `aw-server.toml`, `aw-watcher-window.toml` and `aw-watcher-afk.toml` into `~/Library/Application Support/activitywatch/<module>/`.
 ActivityWatch reads them when its modules start, so restart ActivityWatch after changing them ([Configuration](https://docs.activitywatch.net/en/latest/configuration.html)).
+
+## Summarize the recorded time
+
+In Claude Code, `/summarize-activity [YYYYMMDD]` summarizes a Monday-start week of the recorded time (default: the current week) with the global skill `genai/skills/summarize-activity/`.
+Its `fetch_activity.sh` reaches ActivityWatch on localhost, so `genai/settings.json` runs that one command outside the sandbox through `sandbox.excludedCommands` and denies sandboxed writes to its directory.

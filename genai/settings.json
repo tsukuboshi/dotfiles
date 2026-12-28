@@ -199,8 +199,12 @@
       "allowRead": [
         "/**/site-packages/botocore/credentials.py",
         "/**/site-packages/botocore/__pycache__/credentials.*.pyc"
-      ]
-    }
+      ],
+      "denyWrite": ["~/dotfiles/genai/skills/summarize-activity/scripts"]
+    },
+    "excludedCommands": [
+      "bash ~/.claude/skills/summarize-activity/scripts/fetch_activity.sh *"
+    ]
   },
   "hooks": {
     "PreToolUse": [

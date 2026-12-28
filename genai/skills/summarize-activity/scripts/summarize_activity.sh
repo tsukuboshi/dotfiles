@@ -1,0 +1,202 @@
+#!/bin/bash
+# Summarize a week of ActivityWatch data as JSON: active (not AFK) time per
+# day, and the apps, window titles, web domains and categories that took it.
+# Domains come from the url that the macOS window watcher adds to the window
+# events of a supported browser (Chrome, Safari, Arc, Brave and others).
+# It never talks to the server: fetch_activity.sh, the one command of the
+# skill run outside the sandbox, fetches the responses and pipes them in, and
+# the tests pass saved ones.
+# Usage: summarize_activity.sh [YYYYMMDD] --input <file|-> [--print-query]
+#   YYYYMMDD:      summarize the Monday-start week containing that day
+#                  (default: the current week).
+#   --input:       the responses, from a file or - for stdin: a JSON object
+#                  {"settings": <GET /api/0/settings>, "query":
+#                  <POST /api/0/query/>, "now": "<UTC ISO 8601 time pinning
+#                  the current week>"}. Only settings is read with --print-query.
+#   --print-query: print the request body for /api/0/query/ and stop.
+# Days start at the startOfDay setting of ActivityWatch, in the local time
+# zone, whose UTC offset is read once from `date +%z`; a week across a
+# daylight saving change is off by that hour on one side.
+# Exit codes: 1 when the input cannot be read or summarized, 2 for bad usage.
+# shellcheck disable=SC2016 # the single-quoted strings are jq programs, expanded by jq
+set -euo pipefail
+
+TOP=10
+input=
+date_arg=
+print_query=false
+
+usage() {
+	echo "usage: $0 [YYYYMMDD] --input <file|-> [--print-query]" >&2
+}
+
+# fail <message> — reports why the input could not be summarized and exits 1.
+fail() {
+	printf 'summarize_activity.sh: %s\n' "$1" >&2
+	exit 1
+}
+
+# Any other failing command, such as jq on input of an unexpected shape.
+trap 'fail "集計に失敗しました（${BASH_SOURCE[0]##*/} の ${LINENO} 行目）"' ERR
+
+# bad_usage <message> — reports a usage error and exits 2.
+bad_usage() {
+	printf 'summarize_activity.sh: %s\n' "$1" >&2
+	usage
+	exit 2
+}
+
+# The jq functions shared by every step.
+JQ_LIB='
+# "+0900" -> 32400
+def offset_seconds:
+	capture("^(?<sign>[+-])(?<h>[0-9]{2})(?<m>[0-9]{2})$")
+	| ((.h | tonumber) * 3600 + (.m | tonumber) * 60) * (if .sign == "-" then -1 else 1 end);
+
+# "+0900" -> "+09:00"
+def offset_label: .[0:3] + ":" + .[3:5];
+
+# startOfDay as "HH:MM", or "00:00" when unset or malformed.
+def start_of_day:
+	if type == "string" and test("^([01][0-9]|2[0-3]):[0-5][0-9]$") then . else "00:00" end;
+
+def hhmm_seconds: split(":") | (.[0] | tonumber) * 3600 + (.[1] | tonumber) * 60;
+
+def valid_date: test("^[0-9]{8}$") and ((strptime("%Y%m%d") | mktime | strftime("%Y%m%d")) == .);
+
+# Days are counted from 1970-01-01, a Thursday, so (day + 3) % 7 counts from Monday.
+def monday: . - ((. + 3) % 7);
+
+# The week as {start_of_day, days: [{date, start, end}]}, start and end being
+# ISO 8601 with the offset. Input: the settings. $date is "" for the week of $now.
+def week($now; $offset; $date):
+	(.startOfDay | start_of_day) as $sod
+	| ($sod | hhmm_seconds) as $sod_seconds
+	| ($offset | offset_label) as $label
+	| (if $date == "" then ($now + ($offset | offset_seconds) - $sod_seconds) / 86400
+	   else $date | strptime("%Y%m%d") | mktime / 86400 end
+	   | floor | monday) as $monday
+	| def iso: (. | strftime("%Y-%m-%dT%H:%M:%S")) + $label;
+	{
+		start_of_day: $sod,
+		days: [range(7) as $i | ($monday + $i) * 86400 | {
+			date: strftime("%Y-%m-%d"),
+			start: (. + $sod_seconds | iso),
+			end: (. + 86400 + $sod_seconds | iso)
+		}]
+	};
+
+# The classes of the settings as the [[name...], rule] pairs categorize takes,
+# leaving out "No rule" categories, which match nothing, and null fields.
+def query_classes:
+	[(.classes // [])[] | select(.rule.type != null and .rule.type != "none")
+		| [.name, (.rule | with_entries(select(.value != null)))]];
+
+# The query statements run once per day. "categories" is left out of RETURN
+# without classes, which the summary then reports as null. "urls" comes from
+# the window events themselves: on macOS the window watcher adds the front
+# tab url to the events of a supported browser, and merge_events_by_keys
+# drops the events of other apps, which have no url.
+def query_lines($classes):
+	[
+		"window = flood(query_bucket(find_bucket(\"aw-watcher-window_\")));",
+		"afk = flood(query_bucket(find_bucket(\"aw-watcher-afk_\")));",
+		"not_afk = filter_keyvals(afk, \"status\", [\"not-afk\"]);",
+		"events = filter_period_intersect(window, not_afk);"
+	]
+	+ (if $classes == [] then [] else ["events = categorize(events, \($classes | tojson));"] end)
+	+ ["RETURN = {" + ([
+		"\"duration\": sum_durations(events)",
+		"\"apps\": sort_by_duration(merge_events_by_keys(events, [\"app\"]))",
+		"\"titles\": sort_by_duration(merge_events_by_keys(events, [\"app\", \"title\"]))",
+		"\"urls\": sort_by_duration(merge_events_by_keys(events, [\"url\"]))",
+		(select($classes != []) | "\"categories\": sort_by_duration(merge_events_by_keys(events, [\"$category\"]))")
+	] | join(", ")) + "};"];
+
+# Durations summed per key f, largest first, as [{key, seconds}].
+def total_by(f):
+	group_by(f) | map({key: (.[0] | f), seconds: (map(.duration) | add | round)}) | sort_by(-.seconds);
+
+# The lowercased host of a web (http or https) URL, or nothing for any other
+# URL, such as about:blank, chrome://newtab/ or a file:// page, whose "host"
+# is not a site the user visited.
+def url_host:
+	strings | capture("^[Hh][Tt][Tt][Pp][Ss]?://([^@/?#]*@)?(?<host>[^:/?#]+)") | .host | ascii_downcase;
+'
+
+while (($# > 0)); do
+	case $1 in
+	--input)
+		(($# >= 2)) || bad_usage "$1 に値がありません"
+		input=$2
+		shift 2
+		;;
+	--print-query)
+		print_query=true
+		shift
+		;;
+	-h | --help)
+		usage
+		exit 0
+		;;
+	-*) bad_usage "不明なオプションです: $1" ;;
+	*)
+		[[ -z ${date_arg} ]] || bad_usage "日付は 1 つだけ渡してください"
+		date_arg=$1
+		shift
+		;;
+	esac
+done
+
+if [[ -n ${date_arg} ]] && ! jq -en --arg d "${date_arg}" "${JQ_LIB}"'$d | valid_date' >/dev/null 2>&1; then
+	bad_usage "日付は実在する YYYYMMDD で渡してください: ${date_arg}"
+fi
+[[ -n ${input} ]] || bad_usage "--input で応答の JSON を渡してください"
+
+if ! saved=$(jq -ce 'objects' "${input}" 2>&1); then
+	fail "入力を JSON のオブジェクトとして読めませんでした: ${saved}"
+fi
+jq -e '.settings | . == null or type == "object"' >/dev/null <<<"${saved}" ||
+	fail "settings が JSON のオブジェクトではありません"
+jq -e '.now == null or ((.now | try fromdate catch null) | type == "number")' >/dev/null <<<"${saved}" ||
+	fail "now が UTC の ISO 8601（例: 2026-12-30T01:00:00Z）ではありません"
+settings=$(jq -c '.settings // {}' <<<"${saved}")
+now=$(jq '.now // empty | fromdate' <<<"${saved}")
+now=${now:-$(date +%s)}
+offset=$(date +%z)
+
+week=$(jq -c --argjson now "${now}" --arg offset "${offset}" --arg date "${date_arg}" \
+	"${JQ_LIB}"'week($now; $offset; $date)' <<<"${settings}")
+
+body=$(jq -cn --argjson week "${week}" --argjson settings "${settings}" \
+	"${JQ_LIB}"'{
+		timeperiods: [$week.days[] | "\(.start)/\(.end)"],
+		query: query_lines($settings | query_classes)
+	}')
+if [[ ${print_query} == true ]]; then
+	jq . <<<"${body}"
+	exit 0
+fi
+
+results=$(jq -c '.query' <<<"${saved}")
+jq -e 'type == "array" and length == 7 and all(type == "object")' >/dev/null <<<"${results}" ||
+	fail "クエリの結果が 7 日分の配列ではありません"
+
+jq -n --argjson week "${week}" --argjson results "${results}" --argjson top "${TOP}" \
+	"${JQ_LIB}"'
+	($results | map(.duration) | add // 0) as $total
+	| {
+		period: {start: $week.days[0].start, end: $week.days[-1].end},
+		start_of_day: $week.start_of_day,
+		total_seconds: ($total | round),
+		days: ([$week.days, $results] | transpose | map({date: .[0].date, seconds: (.[1].duration | round)})),
+		apps: ([$results[].apps[]] | total_by(.data.app) | map({app: .key, seconds}) | .[:$top]),
+		titles: ([$results[].titles[]] | total_by([.data.app, .data.title])
+			| map({app: .key[0], title: .key[1], seconds}) | .[:$top]),
+		domains: ([$results[] | .urls // [] | .[] | {duration, host: (.data.url | url_host)}]
+			| if . == [] then null else total_by(.host) | map({domain: .key, seconds}) | .[:$top] end),
+		categories: (if any($results[]; has("categories")) then
+				[$results[] | .categories // [] | .[]] | total_by(.data["$category"] | join(" > "))
+				| map({category: .key, seconds, ratio: (if $total > 0 then .seconds / $total * 1000 | round / 1000 else 0 end)})
+			else null end)
+	}'

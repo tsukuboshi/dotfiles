@@ -32,13 +32,14 @@ while IFS= read -r -d '' file; do
 done < <(git ls-files -z '*.json' || true)
 
 # The agents run hooks as ~/dotfiles/<path>, where the repository is cloned.
+# A path may also be a directory, such as one the sandbox denies writes to.
 CONFIGS=(genai/settings.json genai/kiro_default.json genai/config.toml)
 for config in "${CONFIGS[@]}"; do
 	refs=0
 	while IFS= read -r ref; do
 		refs=$((refs + 1))
 		path=${ref#\~/dotfiles/}
-		if [[ -f "${path}" ]]; then
+		if [[ -e "${path}" ]]; then
 			pass
 		else
 			fail "${config} calls ${ref}" "${path} is not in the repository"
@@ -88,6 +89,31 @@ if jq -e '.hooks.PreToolUse[] | select(.matcher == "Bash")
 	pass
 else
 	fail "genai/settings.json runs git-branch-guard.sh before Bash" "no such PreToolUse hook"
+fi
+
+# summarize-activity reaches ActivityWatch on localhost, which the sandbox
+# blocks, so its fetch script is the one command left out of the sandbox,
+# under the path genai/setup.sh links the skill to. The entry has to name the
+# script where it lives, or the skill fails to connect.
+skill_dir=genai/skills/summarize-activity/scripts
+skill_script="${skill_dir}/fetch_activity.sh"
+if [[ -f "${skill_script}" ]] && jq -e --arg entry "bash ~/.claude/skills/${skill_script#genai/skills/} *" \
+	'.sandbox.excludedCommands == [$entry]' genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json excludes only the summarize-activity fetch script from the sandbox" \
+		"$(jq -c '.sandbox.excludedCommands' genai/settings.json 2>&1 || true)"
+fi
+
+# genai/skills is writable from a sandboxed command run in dotfiles, so the
+# directory of that script is denied to writes; otherwise a sandboxed command
+# could rewrite the script and have it run outside the sandbox.
+if jq -e --arg dir "${skill_dir}" '.sandbox.filesystem.denyWrite == ["~/dotfiles/" + $dir]' \
+	genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json denies writes to the directory of the excluded script" \
+		"$(jq -c '.sandbox.filesystem.denyWrite' genai/settings.json 2>&1 || true)"
 fi
 
 # A new Mac copies genai/settings.local.example.json to the untracked
