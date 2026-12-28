@@ -1,7 +1,7 @@
 #!/bin/bash
-# Run genai/setup.sh, editor/setup.sh and runtime/setup.sh against fake brew
-# and apm commands and check which agents, editors and runtimes they set up,
-# with and without -a / -e / -r.
+# Run genai/setup.sh, editor/setup.sh, runtime/setup.sh and tracker/setup.sh
+# against fake brew and apm commands and check which agents, editors, runtimes
+# and trackers they set up, with and without -a / -e / -r / -t.
 # Usage: bash .github/scripts/test-setup-targets.sh
 set -u
 
@@ -9,6 +9,7 @@ root=$(git rev-parse --show-toplevel) || exit 1
 GENAI="${root}/genai/setup.sh"
 EDITOR_SETUP="${root}/editor/setup.sh"
 RUNTIME_SETUP="${root}/runtime/setup.sh"
+TRACKER_SETUP="${root}/tracker/setup.sh"
 # Left to the OS to clear, since a recursive rm is not used in scripts here.
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/test-setup-targets.XXXXXX")
 FAILED=0
@@ -118,6 +119,11 @@ AGY_SETTINGS_LINK=.gemini/antigravity-cli/settings.json
 VSCODE_LINK="Library/Application Support/Code/User/settings.json"
 CURSOR_LINK="Library/Application Support/Cursor/User/settings.json"
 MISE_LINK=.config/mise/config.toml
+AW_DIR="Library/Application Support/activitywatch"
+AW_QT_LINK="${AW_DIR}/aw-qt/aw-qt.toml"
+AW_SERVER_LINK="${AW_DIR}/aw-server/aw-server.toml"
+AW_WINDOW_LINK="${AW_DIR}/aw-watcher-window/aw-watcher-window.toml"
+AW_AFK_LINK="${AW_DIR}/aw-watcher-afk/aw-watcher-afk.toml"
 
 # 1. Without -a, genai sets up every agent whose cask is installed and runs
 # apm once, since apm install -g covers every agent.
@@ -250,6 +256,37 @@ FAKE_BREW_FORMULAS="mise" run_setup "${NOBREW_DIR}" "" "${RUNTIME_SETUP}" -l
 expect_eq "runtime no brew: exit code" 1 "${RC}"
 expect_output "runtime no brew: suggests -r" "-r <runtime>"
 expect_linked "runtime no brew: mise not linked" "${MISE_LINK}" no
+
+# 15. Without -t, tracker sets up every tracker whose cask is installed,
+# linking each module's toml.
+run_setup "${FAKE_DIR}" "activitywatch" "${TRACKER_SETUP}"
+expect_eq "tracker subset: exit code" 0 "${RC}"
+expect_linked "tracker subset: aw-qt linked" "${AW_QT_LINK}" yes
+expect_linked "tracker subset: aw-server linked" "${AW_SERVER_LINK}" yes
+expect_linked "tracker subset: aw-watcher-window linked" "${AW_WINDOW_LINK}" yes
+expect_linked "tracker subset: aw-watcher-afk linked" "${AW_AFK_LINK}" yes
+expect_output "tracker subset: detected" "Detected activitywatch \(cask activitywatch\)"
+
+# 16. With no tracker installed, tracker warns and sets up nothing. A formula
+# named like the cask does not count, since activitywatch is a cask.
+FAKE_BREW_FORMULAS="activitywatch" run_setup "${FAKE_DIR}" "" "${TRACKER_SETUP}"
+expect_eq "tracker none: exit code" 0 "${RC}"
+expect_output "tracker none: warning" "No supported tracker is installed via Homebrew"
+expect_output "tracker none: skipped" "Skipped activitywatch: cask activitywatch not installed"
+expect_linked "tracker none: aw-qt not linked" "${AW_QT_LINK}" no
+
+# 17. An explicit -t sets up that tracker alone, without asking Homebrew.
+run_setup "${FAKE_DIR}" "" "${TRACKER_SETUP}" -t activitywatch
+expect_eq "tracker -t activitywatch: exit code" 0 "${RC}"
+expect_linked "tracker -t activitywatch: aw-qt linked" "${AW_QT_LINK}" yes
+expect_linked "tracker -t activitywatch: aw-watcher-afk linked" "${AW_AFK_LINK}" yes
+expect_calls "tracker -t activitywatch: brew not called" "${BREW_LOG}" 0
+
+# 18. Without brew, tracker cannot tell what is installed and asks for -t.
+run_setup "${NOBREW_DIR}" "activitywatch" "${TRACKER_SETUP}"
+expect_eq "tracker no brew: exit code" 1 "${RC}"
+expect_output "tracker no brew: suggests -t" "-t <tracker>"
+expect_linked "tracker no brew: aw-qt not linked" "${AW_QT_LINK}" no
 
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))

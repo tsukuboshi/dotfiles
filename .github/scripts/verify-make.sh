@@ -84,9 +84,13 @@ else
 		"got $(ls -ld "${HOME}/.codex/config.toml" 2>&1 || true)"
 fi
 
-# runtime/setup.sh -l and editor/setup.sh -e vscode -l.
+# runtime/setup.sh -l, editor/setup.sh -e vscode -l and
+# tracker/setup.sh -t activitywatch.
 expect_link "${HOME}/.config/mise/config.toml" "${root}/runtime/config.toml"
 expect_link "${HOME}/Library/Application Support/Code/User/settings.json" "${root}/editor/settings.json"
+for module in aw-qt aw-server aw-watcher-window aw-watcher-afk; do
+	expect_link "${HOME}/Library/Application Support/activitywatch/${module}/${module}.toml" "${root}/tracker/${module}.toml"
+done
 
 # common/brew.sh. An installed package that is only outdated counts as
 # installed (HOMEBREW_BUNDLE_NO_UPGRADE, https://docs.brew.sh/Manpage), so a

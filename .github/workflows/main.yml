@@ -187,6 +187,7 @@ jobs:
           genai/setup.sh -a kiro -l
           runtime/setup.sh -l
           editor/setup.sh -e vscode -l
+          tracker/setup.sh -t activitywatch
 
       # A setup script can exit 0 after a link it failed to make, so the
       # result is checked here.

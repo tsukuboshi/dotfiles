@@ -1,0 +1,6 @@
+[aw-watcher-window]
+#exclude_title = false
+#exclude_titles = []
+#exclude_apps = []
+#poll_time = 1.0
+#strategy_macos = "swift"
