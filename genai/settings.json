@@ -156,7 +156,16 @@
       "mcp__context7__resolve-library-id",
       "mcp__google-developer-knowledge__get_documents",
       "mcp__google-developer-knowledge__search_documents",
-      "mcp__ide__getDiagnostics"
+      "mcp__ide__getDiagnostics",
+      "mcp__terraform__get_latest_module_version",
+      "mcp__terraform__get_latest_provider_version",
+      "mcp__terraform__get_module_details",
+      "mcp__terraform__get_policy_details",
+      "mcp__terraform__get_provider_capabilities",
+      "mcp__terraform__get_provider_details",
+      "mcp__terraform__search_modules",
+      "mcp__terraform__search_policies",
+      "mcp__terraform__search_provider_docs"
     ],
     "deny": [
       "Bash(rm:*)",

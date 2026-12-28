@@ -52,6 +52,22 @@ dependencies:
       transport: http
       url: https://code.claude.com/docs/mcp
     # command and args match the Team organization's allowlist exactly, so
+    # nothing can start Rancher Desktop first: when it is not running, the
+    # server fails to start, and rdctl start, then a reconnect from /mcp,
+    # brings it up. The registry toolset only reads public Terraform
+    # Registry docs and needs no credentials.
+    - name: terraform
+      registry: false
+      transport: stdio
+      command: docker
+      args:
+        - run
+        - -i
+        - --rm
+        - --pull=always
+        - hashicorp/terraform-mcp-server:latest
+        - --toolsets=registry
+    # command and args match the Team organization's allowlist exactly, so
     # the version follows @latest rather than a pin. Credentials come from
     # the config's credential_process, which reads the file the auth-aws
     # skill writes on every tool call. botocore expands the ~ in

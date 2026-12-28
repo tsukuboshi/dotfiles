@@ -66,7 +66,8 @@
       "mcp(aws-pricing/*)",
       "mcp(claude-code-docs/*)",
       "mcp(context7/*)",
-      "mcp(google-developer-knowledge/*)"
+      "mcp(google-developer-knowledge/*)",
+      "mcp(terraform/*)"
     ],
     "ask": [
       "command(git branch -D)",

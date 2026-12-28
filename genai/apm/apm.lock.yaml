@@ -5541,6 +5541,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: terraform
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: aws-knowledge
   runtime: codex
   scope: project
@@ -5586,6 +5595,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: terraform
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: aws-knowledge
   runtime: kiro
   scope: project
@@ -5623,6 +5641,15 @@ deployments:
 - kind: uri
   target: mcp
   value: google-developer-knowledge
+  runtime: kiro
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
+  value: terraform
   runtime: kiro
   scope: project
   owners:
@@ -5635,6 +5662,7 @@ mcp_servers:
 - claude-code-docs
 - context7
 - google-developer-knowledge
+- terraform
 mcp_configs:
   aws-knowledge:
     name: aws-knowledge
@@ -5676,6 +5704,18 @@ mcp_configs:
     - codex
     headersHelper: bash "$HOME/dotfiles/genai/mcp/google-developer-knowledge/headers.sh"
     http_headers_helper: bash "$HOME/dotfiles/genai/mcp/google-developer-knowledge/headers.sh"
+  terraform:
+    name: terraform
+    transport: stdio
+    args:
+    - run
+    - -i
+    - --rm
+    - --pull=always
+    - hashicorp/terraform-mcp-server:latest
+    - --toolsets=registry
+    registry: false
+    command: docker
 mcp_target_servers:
   claude:
   - aws-knowledge
@@ -5683,15 +5723,18 @@ mcp_target_servers:
   - claude-code-docs
   - context7
   - google-developer-knowledge
+  - terraform
   codex:
   - aws-knowledge
   - aws-pricing
   - claude-code-docs
   - context7
   - google-developer-knowledge
+  - terraform
   kiro:
   - aws-knowledge
   - aws-pricing
   - claude-code-docs
   - context7
   - google-developer-knowledge
+  - terraform
