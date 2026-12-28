@@ -58,11 +58,24 @@ dependencies:
       args:
         - -c
         - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
-    # No credentials: search_documents and get_documents work, answer_query
-    # does not, and the rate limit is shared per IP.
+    # Google answers 401 to Claude Code without credentials, and its OAuth
+    # server has no dynamic client registration, so headers.sh gives a gcloud
+    # ADC token as the Authorization header: headersHelper for Claude Code and
+    # http_headers_helper for Codex, each written to both targets by apm and
+    # ignored by the other. Kiro has no such helper, so targets leaves it out,
+    # though apm 0.33.0 reads targets as an extra key too and still gives Kiro
+    # the server, unauthenticated.
+    # The URL stays as is, since the Team organization allows MCP servers by
+    # URL only. Sign in once with
+    # gcloud auth application-default login --project=<id>.
     - name: google-developer-knowledge
       registry: false
       transport: http
       url: https://developerknowledge.googleapis.com/mcp
+      targets: [claude, codex]
+      headersHelper: >-
+        bash "$HOME/dotfiles/genai/mcp/google-developer-knowledge/headers.sh"
+      http_headers_helper: >-
+        bash "$HOME/dotfiles/genai/mcp/google-developer-knowledge/headers.sh"
 includes: auto
 scripts: {}

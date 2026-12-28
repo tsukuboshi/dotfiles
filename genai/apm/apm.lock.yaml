@@ -5634,6 +5634,11 @@ mcp_configs:
     transport: http
     registry: false
     url: https://developerknowledge.googleapis.com/mcp
+    targets:
+    - claude
+    - codex
+    headersHelper: bash "$HOME/dotfiles/genai/mcp/google-developer-knowledge/headers.sh"
+    http_headers_helper: bash "$HOME/dotfiles/genai/mcp/google-developer-knowledge/headers.sh"
 mcp_target_servers:
   claude:
   - aws-knowledge
