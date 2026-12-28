@@ -58,5 +58,11 @@ dependencies:
       args:
         - -c
         - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
+    # No credentials: search_documents and get_documents work, answer_query
+    # does not, and the rate limit is shared per IP.
+    - name: google-developer-knowledge
+      registry: false
+      transport: http
+      url: https://developerknowledge.googleapis.com/mcp
 includes: auto
 scripts: {}

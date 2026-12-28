@@ -152,6 +152,8 @@
       "mcp__claude_ai_Slack__slack_search_users",
       "mcp__context7__query-docs",
       "mcp__context7__resolve-library-id",
+      "mcp__google-developer-knowledge__get_documents",
+      "mcp__google-developer-knowledge__search_documents",
       "mcp__ide__getDiagnostics"
     ],
     "deny": [

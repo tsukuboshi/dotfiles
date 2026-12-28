@@ -5523,6 +5523,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: google-developer-knowledge
+  runtime: claude
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: aws-knowledge
   runtime: codex
   scope: project
@@ -5550,6 +5559,15 @@ deployments:
   content_hash: null
 - kind: uri
   target: mcp
+  value: google-developer-knowledge
+  runtime: codex
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
   value: aws-knowledge
   runtime: kiro
   scope: project
@@ -5569,6 +5587,15 @@ deployments:
 - kind: uri
   target: mcp
   value: context7
+  runtime: kiro
+  scope: project
+  owners:
+  - .
+  active_owner: .
+  content_hash: null
+- kind: uri
+  target: mcp
+  value: google-developer-knowledge
   runtime: kiro
   scope: project
   owners:
@@ -5579,6 +5606,7 @@ mcp_servers:
 - aws-knowledge
 - aws-pricing
 - context7
+- google-developer-knowledge
 mcp_configs:
   aws-knowledge:
     name: aws-knowledge
@@ -5601,16 +5629,24 @@ mcp_configs:
     - '@upstash/context7-mcp'
     registry: false
     command: npx
+  google-developer-knowledge:
+    name: google-developer-knowledge
+    transport: http
+    registry: false
+    url: https://developerknowledge.googleapis.com/mcp
 mcp_target_servers:
   claude:
   - aws-knowledge
   - aws-pricing
   - context7
+  - google-developer-knowledge
   codex:
   - aws-knowledge
   - aws-pricing
   - context7
+  - google-developer-knowledge
   kiro:
   - aws-knowledge
   - aws-pricing
   - context7
+  - google-developer-knowledge

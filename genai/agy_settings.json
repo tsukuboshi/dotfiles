@@ -64,7 +64,8 @@
       "read_url(www.typescriptlang.org)",
       "mcp(aws-knowledge/*)",
       "mcp(aws-pricing/*)",
-      "mcp(context7/*)"
+      "mcp(context7/*)",
+      "mcp(google-developer-knowledge/*)"
     ],
     "ask": [
       "command(git branch -D)",
