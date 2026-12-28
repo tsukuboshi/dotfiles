@@ -32,6 +32,7 @@ brew "watch"
 brew "wget"
 brew "zsh-completion"
 
+cask "activitywatch"
 cask "appcleaner"
 # cask "aws-vault"
 cask "claude"
