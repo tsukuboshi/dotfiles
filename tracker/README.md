@@ -19,4 +19,4 @@ Without `-t`, the script checks Homebrew and sets up every supported tracker who
 ```
 
 The script links `aw-qt.toml`, `aw-server.toml`, `aw-watcher-window.toml` and `aw-watcher-afk.toml` into `~/Library/Application Support/activitywatch/<module>/`.
-ActivityWatch reads them when its modules start, so restart ActivityWatch after changing them.
+ActivityWatch reads them when its modules start, so restart ActivityWatch after changing them ([Configuration](https://docs.activitywatch.net/en/latest/configuration.html)).
