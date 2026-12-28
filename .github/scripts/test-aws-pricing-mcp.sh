@@ -1,7 +1,7 @@
 #!/bin/bash
 # Feed fixture credential files to the AWS Pricing MCP server's
-# credential_process and check the JSON it prints, then start the launcher
-# with a stub uvx and check the config and environment it hands over.
+# credential_process and check the JSON it prints, then run it the way the
+# AWS config file in genai/mcp/aws-pricing names it.
 # SSO_PROFILE always points at a fixture, so the file /auth-aws writes is
 # never read, and getconf DARWIN_USER_TEMP_DIR, missing on Linux, is not run.
 # Fixtures are written under a fresh mktemp directory, which is left to the
@@ -138,63 +138,39 @@ else
 	fail "credential-process: an inherited expiration is not reported" "got exit ${RC}: ${STDOUT}"
 fi
 
-# start.sh
-# A stub uvx records its arguments, the environment it was given and the
-# config file it was pointed at, instead of starting the server.
-stub_bin="${WORK}/stub-bin"
-mkdir -p "${stub_bin}"
-cat >"${stub_bin}/uvx" <<'EOF'
-#!/bin/bash
-printf '%s\n' "$*" >"${STUB_OUT}/args"
-env >"${STUB_OUT}/env"
-cp "${AWS_CONFIG_FILE}" "${STUB_OUT}/config"
-EOF
-chmod +x "${stub_bin}/uvx"
+# config
+# The server starts as the Team organization's allowlist names it, with no
+# launcher, so this AWS config file is the only part of it in the repo.
+# python3 reads credential_process the way botocore does, splitting it with
+# shlex and running it without a shell, from a HOME whose dotfiles is this
+# checkout.
+home="${WORK}/home"
+mkdir -p "${home}"
+ln -s "${root}" "${home}/dotfiles"
+# The real interpreter, since a mise shim would look for its config in HOME.
+python=$(python3 -I -c "import sys; print(sys.executable)")
+# run_config_process [profile]
+# Runs the credential_process of the profile (aws-pricing-mcp by default)
+# in the config, leaving stdout in STDOUT, stderr in STDERR and the exit
+# code in RC.
+run_config_process() {
+	STDOUT=$(env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN \
+		-u AWS_CREDENTIAL_EXPIRATION HOME="${home}" SSO_PROFILE="${WORK}/full" \
+		"${python}" -I -c '
+import configparser, shlex, subprocess, sys
+cp = configparser.RawConfigParser()
+cp.read(sys.argv[1])
+sys.exit(subprocess.call(shlex.split(cp["profile " + sys.argv[2]]["credential_process"])))
+' "${MCP_DIR}/config" "${1:-aws-pricing-mcp}" 2>"${WORK}/stderr")
+	RC=$?
+	STDERR=$(<"${WORK}/stderr")
+}
 
-# A directory with a space checks that the path in the config is quoted.
-temp_dir="${WORK}/user temp/"
-STUB_OUT="${WORK}/stub-out"
-mkdir -p "${temp_dir}" "${STUB_OUT}"
-OUTPUT=$(env AWS_PRICING_MCP_TMPDIR="${temp_dir}" STUB_OUT="${STUB_OUT}" PATH="${stub_bin}:${PATH}" \
-	AWS_PROFILE=leaked AWS_ACCESS_KEY_ID="${KEY_ID}" AWS_SECRET_ACCESS_KEY="${SECRET}" AWS_SESSION_TOKEN="${TOKEN}" \
-	bash "${MCP_DIR}/start.sh" 2>&1)
-RC=$?
-config="${temp_dir}aws-pricing-mcp.config"
-want_config=$(printf '[default]\ncredential_process = "%s/credential-process.sh"' "${MCP_DIR}")
-if ((RC == 0)) && [[ -f "${config}" && "$(<"${config}")" == "${want_config}" ]]; then
+run_config_process
+if ((RC == 0)) && jq -e --arg k "${KEY_ID}" '.AccessKeyId == $k' <<<"${STDOUT}" >/dev/null; then
 	pass
 else
-	fail "start: the config runs credential-process.sh by its absolute path" "got exit ${RC}: ${OUTPUT}"
-fi
-
-mode=$(stat -c '%a' "${config}" 2>/dev/null || stat -f '%Lp' "${config}" 2>/dev/null)
-if [[ "${mode}" == "600" ]]; then
-	pass
-else
-	fail "start: the config is readable by its owner only" "got mode ${mode}"
-fi
-
-stub_args=$(cat "${STUB_OUT}/args" 2>/dev/null || true)
-if [[ "${stub_args}" == "--exclude-newer 2026-12-04T00:00:00Z awslabs.aws-pricing-mcp-server==1.1.3" ]]; then
-	pass
-else
-	fail "start: uvx starts the Pricing MCP server" "got args: ${stub_args}"
-fi
-
-stub_env=$'\n'$(cat "${STUB_OUT}/env" 2>/dev/null || true)$'\n'
-aws_env=$(grep -e '^AWS_CONFIG_FILE=' -e '^AWS_SHARED_CREDENTIALS_FILE=' -e '^AWS_REGION=' <<<"${stub_env}" || true)
-if [[ "${stub_env}" == *$'\n'"AWS_CONFIG_FILE=${config}"$'\n'* &&
-	"${stub_env}" == *$'\n'"AWS_SHARED_CREDENTIALS_FILE=/dev/null"$'\n'* &&
-	"${stub_env}" == *$'\n'"AWS_REGION=us-east-1"$'\n'* ]]; then
-	pass
-else
-	fail "start: the server gets the config, no shared credentials and us-east-1" "got: ${aws_env}"
-fi
-
-if [[ -f "${STUB_OUT}/env" ]] && ! grep -q -e '^AWS_PROFILE=' -e '^AWS_ACCESS_KEY_ID=' -e '^AWS_SECRET_ACCESS_KEY=' -e '^AWS_SESSION_TOKEN=' "${STUB_OUT}/env"; then
-	pass
-else
-	fail "start: inherited credentials and profile are dropped" "the stub saw them, or did not run"
+	fail "config: the aws-pricing-mcp profile runs credential-process.sh from HOME" "got exit ${RC}: ${STDOUT} / ${STDERR}"
 fi
 
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"

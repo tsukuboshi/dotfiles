@@ -1,0 +1,12 @@
+# AWS config for the AWS Pricing MCP server, given to it as AWS_CONFIG_FILE
+# from genai/apm/apm.yml. The server starts as the Team organization's
+# allowlist names it, uvx awslabs.aws-pricing-mcp-server@latest with no
+# launcher, so the credentials come from here: credential_process reads the
+# file /auth-aws writes on every tool call, and a re-run of /auth-aws
+# applies without a reconnect.
+# botocore splits credential_process with shlex and runs it without a
+# shell, so bash -c expands $HOME.
+# The server passes AWS_PROFILE to boto3.Session, which then leaves
+# credentials in the environment unread.
+[profile aws-pricing-mcp]
+credential_process = bash -c 'exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/credential-process.sh"'

@@ -51,17 +51,21 @@ dependencies:
       registry: false
       transport: http
       url: https://code.claude.com/docs/mcp
-    # Credentials are read on every tool call from the file that the auth-aws
-    # skill writes, so a re-run of /auth-aws applies without a reconnect.
-    # MCP clients pass args without a shell, so bash -c expands $HOME.
-    # The server version is pinned in start.sh; raise it there by hand.
+    # command and args match the Team organization's allowlist exactly, so
+    # the version follows @latest rather than a pin. Credentials come from
+    # the config's credential_process, which reads the file the auth-aws
+    # skill writes on every tool call. botocore expands the ~ in
+    # AWS_CONFIG_FILE, and AWS_REGION only picks the Pricing API endpoint.
     - name: aws-pricing
       registry: false
       transport: stdio
-      command: bash
-      args:
-        - -c
-        - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
+      command: uvx
+      args: ["awslabs.aws-pricing-mcp-server@latest"]
+      env:
+        AWS_CONFIG_FILE: ~/dotfiles/genai/mcp/aws-pricing/config
+        AWS_PROFILE: aws-pricing-mcp
+        AWS_SHARED_CREDENTIALS_FILE: /dev/null
+        AWS_REGION: us-east-1
     # Google answers 401 to Claude Code without credentials, and its OAuth
     # server has no dynamic client registration, so headers.sh gives a gcloud
     # ADC token as the Authorization header: headersHelper for Claude Code and

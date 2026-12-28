@@ -140,7 +140,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-statusline.sh
 
-      - name: Test the AWS Pricing MCP launcher
+      - name: Test the AWS Pricing MCP credentials
         if: ${{ !cancelled() }}
         run: bash .github/scripts/test-aws-pricing-mcp.sh
 

@@ -5644,11 +5644,15 @@ mcp_configs:
   aws-pricing:
     name: aws-pricing
     transport: stdio
+    env:
+      AWS_CONFIG_FILE: ~/dotfiles/genai/mcp/aws-pricing/config
+      AWS_PROFILE: aws-pricing-mcp
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_REGION: us-east-1
     args:
-    - -c
-    - exec bash "$HOME/dotfiles/genai/mcp/aws-pricing/start.sh"
+    - awslabs.aws-pricing-mcp-server@latest
     registry: false
-    command: bash
+    command: uvx
   claude-code-docs:
     name: claude-code-docs
     transport: http
