@@ -1,21 +1,24 @@
 #!/bin/bash
-# Summarize a week of ActivityWatch data as JSON: active (not AFK) time per
+# Summarize a period of ActivityWatch data as JSON: active (not AFK) time per
 # day, and the apps, window titles, web domains and categories that took it.
 # Domains come from the url that the macOS window watcher adds to the window
 # events of a supported browser (Chrome, Safari, Arc, Brave and others).
 # It never talks to the server: fetch_activity.sh, the one command of the
 # skill run outside the sandbox, fetches the responses and pipes them in, and
 # the tests pass saved ones.
-# Usage: summarize_activity.sh [YYYYMMDD] --input <file|-> [--print-query]
-#   YYYYMMDD:      summarize the Monday-start week containing that day
-#                  (default: the current week).
+# Usage: summarize_activity.sh [YYYYMMDD [YYYYMMDD]] --input <file|-> [--print-query]
+#   (no date):     the 7 days ending today.
+#   YYYYMMDD:      the 7 days ending that day.
+#   YYYYMMDD YYYYMMDD: the days from the first through the second, both
+#                  included, at most 366 days.
 #   --input:       the responses, from a file or - for stdin: a JSON object
 #                  {"settings": <GET /api/0/settings>, "query":
-#                  <POST /api/0/query/>, "now": "<UTC ISO 8601 time pinning
-#                  the current week>"}. Only settings is read with --print-query.
+#                  <POST /api/0/query/, one result per day>, "now": "<UTC
+#                  ISO 8601 time pinning today>"}. Only settings is read with
+#                  --print-query.
 #   --print-query: print the request body for /api/0/query/ and stop.
 # Days start at the startOfDay setting of ActivityWatch, in the local time
-# zone, whose UTC offset is read once from `date +%z`; a week across a
+# zone, whose UTC offset is read once from `date +%z`; a period across a
 # daylight saving change is off by that hour on one side.
 # Exit codes: 1 when the input cannot be read or summarized, 2 for bad usage.
 # shellcheck disable=SC2016 # the single-quoted strings are jq programs, expanded by jq
@@ -23,11 +26,11 @@ set -euo pipefail
 
 TOP=10
 input=
-date_arg=
+dates=()
 print_query=false
 
 usage() {
-	echo "usage: $0 [YYYYMMDD] --input <file|-> [--print-query]" >&2
+	echo "usage: $0 [YYYYMMDD [YYYYMMDD]] --input <file|-> [--print-query]" >&2
 }
 
 # fail <message> — reports why the input could not be summarized and exits 1.
@@ -62,24 +65,38 @@ def start_of_day:
 
 def hhmm_seconds: split(":") | (.[0] | tonumber) * 3600 + (.[1] | tonumber) * 60;
 
-def valid_date: test("^[0-9]{8}$") and ((strptime("%Y%m%d") | mktime | strftime("%Y%m%d")) == .);
+# A real date: strptime refuses month 13, and the round trip refuses Feb 30.
+def valid_date: test("^[0-9]{8}$") and ((try (strptime("%Y%m%d") | mktime | strftime("%Y%m%d")) catch "") == .);
 
-# Days are counted from 1970-01-01, a Thursday, so (day + 3) % 7 counts from Monday.
-def monday: . - ((. + 3) % 7);
+# "YYYYMMDD" -> days since 1970-01-01.
+def day_number: strptime("%Y%m%d") | mktime / 86400 | floor;
 
-# The week as {start_of_day, days: [{date, start, end}]}, start and end being
-# ISO 8601 with the offset. Input: the settings. $date is "" for the week of $now.
-def week($now; $offset; $date):
+# Why the dates cannot make a period, or nothing when they can: at most two
+# real dates, the first not after the second, at most 366 days apart.
+def check_dates($dates):
+	if ($dates | length) > 2 then "日付は 2 つまでにしてください"
+	elif any($dates[]; valid_date | not) then
+		"日付は実在する YYYYMMDD で渡してください: \([$dates[] | select(valid_date | not)] | join(" "))"
+	elif ($dates | length) == 2 and $dates[0] > $dates[1] then "開始日 \($dates[0]) が終了日 \($dates[1]) より後です"
+	elif ($dates | length) == 2 and ($dates[1] | day_number) - ($dates[0] | day_number) + 1 > 366 then
+		"期間は 366 日までにしてください"
+	else empty end;
+
+# The period as {start_of_day, days: [{date, start, end}]}, start and end being
+# ISO 8601 with the offset. Input: the settings. With no date it is the 7 days
+# ending today, the day of $now that began at startOfDay; with one, the 7 days
+# ending that day; with two, the days from the first through the second.
+def period($now; $offset; $dates):
 	(.startOfDay | start_of_day) as $sod
 	| ($sod | hhmm_seconds) as $sod_seconds
 	| ($offset | offset_label) as $label
-	| (if $date == "" then ($now + ($offset | offset_seconds) - $sod_seconds) / 86400
-	   else $date | strptime("%Y%m%d") | mktime / 86400 end
-	   | floor | monday) as $monday
+	| (if ($dates | length) == 0 then ($now + ($offset | offset_seconds) - $sod_seconds) / 86400 | floor
+	   else $dates[-1] | day_number end) as $last
+	| (if ($dates | length) == 2 then $dates[0] | day_number else $last - 6 end) as $first
 	| def iso: (. | strftime("%Y-%m-%dT%H:%M:%S")) + $label;
 	{
 		start_of_day: $sod,
-		days: [range(7) as $i | ($monday + $i) * 86400 | {
+		days: [range($first; $last + 1) | . * 86400 | {
 			date: strftime("%Y-%m-%d"),
 			start: (. + $sod_seconds | iso),
 			end: (. + 86400 + $sod_seconds | iso)
@@ -141,16 +158,16 @@ while (($# > 0)); do
 		;;
 	-*) bad_usage "不明なオプションです: $1" ;;
 	*)
-		[[ -z ${date_arg} ]] || bad_usage "日付は 1 つだけ渡してください"
-		date_arg=$1
+		dates+=("$1")
 		shift
 		;;
 	esac
 done
 
-if [[ -n ${date_arg} ]] && ! jq -en --arg d "${date_arg}" "${JQ_LIB}"'$d | valid_date' >/dev/null 2>&1; then
-	bad_usage "日付は実在する YYYYMMDD で渡してください: ${date_arg}"
-fi
+# ${dates[@]+...} keeps an empty array from failing set -u on bash before 4.4.
+dates_json=$(jq -cn '$ARGS.positional' --args ${dates[@]+"${dates[@]}"})
+problem=$(jq -nr --argjson dates "${dates_json}" "${JQ_LIB}"'check_dates($dates)')
+[[ -z ${problem} ]] || bad_usage "${problem}"
 [[ -n ${input} ]] || bad_usage "--input で応答の JSON を渡してください"
 
 if ! saved=$(jq -ce 'objects' "${input}" 2>&1); then
@@ -165,12 +182,13 @@ now=$(jq '.now // empty | fromdate' <<<"${saved}")
 now=${now:-$(date +%s)}
 offset=$(date +%z)
 
-week=$(jq -c --argjson now "${now}" --arg offset "${offset}" --arg date "${date_arg}" \
-	"${JQ_LIB}"'week($now; $offset; $date)' <<<"${settings}")
+period=$(jq -c --argjson now "${now}" --arg offset "${offset}" --argjson dates "${dates_json}" \
+	"${JQ_LIB}"'period($now; $offset; $dates)' <<<"${settings}")
+day_count=$(jq '.days | length' <<<"${period}")
 
-body=$(jq -cn --argjson week "${week}" --argjson settings "${settings}" \
+body=$(jq -cn --argjson period "${period}" --argjson settings "${settings}" \
 	"${JQ_LIB}"'{
-		timeperiods: [$week.days[] | "\(.start)/\(.end)"],
+		timeperiods: [$period.days[] | "\(.start)/\(.end)"],
 		query: query_lines($settings | query_classes)
 	}')
 if [[ ${print_query} == true ]]; then
@@ -179,17 +197,17 @@ if [[ ${print_query} == true ]]; then
 fi
 
 results=$(jq -c '.query' <<<"${saved}")
-jq -e 'type == "array" and length == 7 and all(type == "object")' >/dev/null <<<"${results}" ||
-	fail "クエリの結果が 7 日分の配列ではありません"
+jq -e --argjson n "${day_count}" 'type == "array" and length == $n and all(type == "object")' >/dev/null <<<"${results}" ||
+	fail "クエリの結果が期間の日数（${day_count} 日）分の配列ではありません"
 
-jq -n --argjson week "${week}" --argjson results "${results}" --argjson top "${TOP}" \
+jq -n --argjson period "${period}" --argjson results "${results}" --argjson top "${TOP}" \
 	"${JQ_LIB}"'
 	($results | map(.duration) | add // 0) as $total
 	| {
-		period: {start: $week.days[0].start, end: $week.days[-1].end},
-		start_of_day: $week.start_of_day,
+		period: {start: $period.days[0].start, end: $period.days[-1].end},
+		start_of_day: $period.start_of_day,
 		total_seconds: ($total | round),
-		days: ([$week.days, $results] | transpose | map({date: .[0].date, seconds: (.[1].duration | round)})),
+		days: ([$period.days, $results] | transpose | map({date: .[0].date, seconds: (.[1].duration | round)})),
 		apps: ([$results[].apps[]] | total_by(.data.app) | map({app: .key, seconds}) | .[:$top]),
 		titles: ([$results[].titles[]] | total_by([.data.app, .data.title])
 			| map({app: .key[0], title: .key[1], seconds}) | .[:$top]),

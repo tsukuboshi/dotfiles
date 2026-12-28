@@ -23,5 +23,5 @@ ActivityWatch reads them when its modules start, so restart ActivityWatch after 
 
 ## Summarize the recorded time
 
-In Claude Code, `/summarize-activity [YYYYMMDD]` summarizes a Monday-start week of the recorded time (default: the current week) with the global skill `genai/skills/summarize-activity/`.
+In Claude Code, `/summarize-activity [YYYYMMDD [YYYYMMDD]]` summarizes the recorded time of a period: the 7 days ending today, the 7 days ending the date given, or the days between the two dates given with the global skill `genai/skills/summarize-activity/`.
 Its `fetch_activity.sh` reaches ActivityWatch on localhost, so `genai/settings.json` runs that one command outside the sandbox through `sandbox.excludedCommands` and denies sandboxed writes to its directory.

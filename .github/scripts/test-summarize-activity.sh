@@ -18,8 +18,8 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/test-summarize-activity.XXXXXX")
 input="${work}/input.json"
 trap 'rm -f "$input"; rmdir "$work" 2>/dev/null' EXIT
 
-# The week tested is Monday 2026-12-28 to Sunday 2027-01-03 in Japan time,
-# where Wednesday 10:00 is 01:00 UTC.
+# The period tested by default is the 7 days ending Wednesday 2026-12-30 in
+# Japan time, where 10:00 is 01:00 UTC.
 export TZ=Asia/Tokyo
 NOW='2026-12-30T01:00:00Z'
 
@@ -84,42 +84,69 @@ write_input "${DAY}"'{
 	]
 }'
 run --input "${input}"
-expect "per-day totals and the week total come from the query results" \
+expect "per-day totals and the period total come from the query results" \
 	'.total_seconds == 6000
 	 and (.days | map(.seconds)) == [3600, 1800, 600, 0, 0, 0, 0]
-	 and (.days | map(.date)) == ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]'
+	 and (.days | map(.date)) == ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"]'
 expect "apps and titles are summed across days and sorted by time" \
 	'.apps == [{app: "Code", seconds: 4200}, {app: "Slack", seconds: 1800}]
 	 and .titles[0] == {app: "Code", title: "a.py", seconds: 2400}'
-expect "the period runs from startOfDay on Monday to startOfDay the next Monday" \
-	'.period == {start: "2026-12-28T08:00:00+09:00", end: "2027-01-04T08:00:00+09:00"}
+expect "without a date, the period is the 7 days ending today, each from startOfDay to the next" \
+	'.period == {start: "2026-12-24T08:00:00+09:00", end: "2026-12-31T08:00:00+09:00"}
 	 and .start_of_day == "08:00"'
 
 NOW='2027-01-03T22:30:00Z' write_input "${DAY}"'{now: $now, settings: {startOfDay: "08:00"}, query: [range(7) | empty_day]}'
 run --input "${input}"
-expect "Monday 07:30 before startOfDay still belongs to the week before" \
-	'.period.start == "2026-12-28T08:00:00+09:00"'
+expect "07:30 before startOfDay still belongs to the day before" \
+	'.period == {start: "2026-12-28T08:00:00+09:00", end: "2027-01-04T08:00:00+09:00"}'
 
 write_input "${DAY}"'{now: $now, settings: {}, query: [range(7) | empty_day]}'
 run --input "${input}"
 expect "a missing startOfDay starts days at midnight" \
-	'.period == {start: "2026-12-28T00:00:00+09:00", end: "2027-01-04T00:00:00+09:00"} and .start_of_day == "00:00"'
+	'.period == {start: "2026-12-24T00:00:00+09:00", end: "2026-12-31T00:00:00+09:00"} and .start_of_day == "00:00"'
 
 write_input "${DAY}"'{now: $now, settings: {startOfDay: "08:00"}, query: [range(7) | empty_day]}'
-run 20260308 --input "${input}"
-expect "YYYYMMDD on a Sunday picks the week from the Monday before" \
-	'.period.start == "2026-03-02T08:00:00+09:00" and .days[-1].date == "2026-03-08"'
-run 20260309 --input "${input}"
-expect "YYYYMMDD on a Monday picks the week starting that day" \
-	'.period.start == "2026-03-09T08:00:00+09:00"'
+run 20270102 --input "${input}"
+expect "one date gives the 7 days ending that day, across a year boundary" \
+	'.period == {start: "2026-12-27T08:00:00+09:00", end: "2027-01-03T08:00:00+09:00"}
+	 and (.days | map(.date)) == ["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02"]'
+
+write_input "${DAY}"'{now: $now, settings: {startOfDay: "08:00"}, query: [day(100; []), day(200; []), day(300; []), day(400; [])]}'
+run 20261230 20270102 --input "${input}"
+expect "two dates give the days from the first through the second" \
+	'.period == {start: "2026-12-30T08:00:00+09:00", end: "2027-01-03T08:00:00+09:00"}
+	 and .days == [{date: "2026-12-30", seconds: 100}, {date: "2026-12-31", seconds: 200}, {date: "2027-01-01", seconds: 300}, {date: "2027-01-02", seconds: 400}]
+	 and .total_seconds == 1000'
+
+write_input "${DAY}"'{now: $now, settings: {startOfDay: "08:00"}, query: [day(100; [])]}'
+run 20261230 20261230 --input "${input}"
+expect "the same date twice gives that one day" \
+	'.period == {start: "2026-12-30T08:00:00+09:00", end: "2026-12-31T08:00:00+09:00"} and (.days | length) == 1'
+
+write_input "${DAY}"'{now: $now, settings: {startOfDay: "08:00"}, query: [range(7) | empty_day]}'
+run 20261230 20270102 --input "${input}"
+expect_exit "query results that are not one per day of the range exit 1" 1 "4 日"
+
+write_input '{now: $now, settings: {startOfDay: "08:00"}}'
+run 20260101 20270101 --input "${input}" --print-query
+expect "a range of 366 days is accepted" '(.timeperiods | length) == 366'
+run 20260101 20270102 --input "${input}" --print-query
+expect_exit "a range of 367 days is refused" 2 "366"
+run 20270102 20261230 --input "${input}"
+expect_exit "a start after the end is refused" 2 "usage:"
+run 20261228 20261229 20261230 --input "${input}"
+expect_exit "three dates are refused" 2 "usage:"
 
 for bad in 20261332 20260230 2026-12-28 1228; do
 	run "${bad}" --input "${input}"
 	expect_exit "${bad} is refused as a date" 2 "YYYYMMDD"
+	run 20261230 "${bad}" --input "${input}"
+	expect_exit "${bad} is refused as the second date" 2 "YYYYMMDD"
 done
 run --bogus
 expect_exit "an unknown option is refused" 2 "usage:"
 
+write_input "${DAY}"'{now: $now, settings: {}, query: [range(7) | empty_day]}'
 run --input "${input}"
 expect "without categories, categories is null" '.categories == null'
 
@@ -169,7 +196,7 @@ write_input '{now: $now, settings: {startOfDay: "08:00"}}'
 run --input "${input}" --print-query
 expect "the query has one period per day, takes URLs from the window events and leaves out categories without classes" \
 	'(.timeperiods | length) == 7
-	 and .timeperiods[0] == "2026-12-28T08:00:00+09:00/2026-12-29T08:00:00+09:00"
+	 and .timeperiods[0] == "2026-12-24T08:00:00+09:00/2026-12-25T08:00:00+09:00"
 	 and (.query | map(select(test("categorize|categories"))) | length) == 0
 	 and (.query | map(select(test("query_bucket"))) | length) == 2
 	 and (.query[-1] | startswith("RETURN = {\"duration\": sum_durations(events)")
@@ -192,7 +219,7 @@ run --input "${input}"
 expect_exit "an empty input file exits 1" 1 "JSON"
 write_input '{now: $now, settings: {}, query: [{duration: 1, apps: [], titles: []}]}'
 run --input "${input}"
-expect_exit "query results that are not one per day exit 1" 1 "7"
+expect_exit "query results that are not one per day exit 1" 1 "7 日"
 
 write_input "${DAY}"'{now: $now, settings: {}, query: [range(7) | empty_day + {urls: [{duration: 30, data: {}}]}]}'
 run --input "${input}"
@@ -208,14 +235,15 @@ expect_exit "a now that is not a UTC ISO 8601 time exits 1" 1 "now"
 write_input "${DAY}"'{now: $now, settings: {startOfDay: "08:00"}, query: [range(7) | empty_day]}'
 OUTPUT=$(bash "${SCRIPT}" --input - <"${input}" 2>&1)
 RC=$?
-expect "--input - reads the responses from stdin" '.period.start == "2026-12-28T08:00:00+09:00"'
+expect "--input - reads the responses from stdin" '.period.start == "2026-12-24T08:00:00+09:00"'
 
 run --url http://127.0.0.1:9
 expect_exit "the summarizer has no --url, since it never talks to the server" 2 "--url"
 
 # fetch_activity.sh is the one command run outside the sandbox, so it takes
-# nothing but a date and never reaches the network with anything else.
-for args in "--url http://example.com" "--input ${input}" "--print-query" "20261228 20261229" "2026122" "x20261228"; do
+# nothing but up to two dates and never reaches the network with anything else.
+for args in "--url http://example.com" "--input ${input}" "--print-query" "20261228 20261229 20261230" \
+	"2026122" "x20261228" "20261228 x" "20261228 --print-query" "20261332" "20270102 20261230" "20260101 20270102"; do
 	# shellcheck disable=SC2086 # split on purpose into the arguments listed
 	OUTPUT=$(bash "${FETCH}" ${args} 2>&1)
 	RC=$?
@@ -228,9 +256,12 @@ done
 if curl -q -s --max-time 2 -o /dev/null http://127.0.0.1:5600/ 2>/dev/null; then
 	printf 'SKIP: ActivityWatch answers at 127.0.0.1:5600, so the connection failure is not tried\n'
 else
-	OUTPUT=$(bash "${FETCH}" 2>&1)
-	RC=$?
-	expect_exit "fetch_activity.sh exits 1 and names what to check when it cannot connect" 1 "excludedCommands"
+	for args in "" "20261230" "20261230 20270102"; do
+		# shellcheck disable=SC2086 # split on purpose into the arguments listed
+		OUTPUT=$(bash "${FETCH}" ${args} 2>&1)
+		RC=$?
+		expect_exit "fetch_activity.sh takes '${args}' and exits 1, naming what to check, when it cannot connect" 1 "excludedCommands"
+	done
 fi
 
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
