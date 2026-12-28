@@ -32,6 +32,9 @@ tflint = "0.64.0"
 aws-cli = "2.37.12"
 cfn-lint = "1.57.2"
 
+# Google Cloud
+gcloud = "596.0.2"
+
 # Container / Security
 hadolint = "2.15.1"
 kubeconform = "0.8.0"
