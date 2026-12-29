@@ -1,0 +1,66 @@
+---
+name: CI (macos)
+
+# GitHub-hosted macOS runners are at times too few to pick a job up, so
+# what only macOS shows runs here each week and by hand, not on every
+# change: the tests under the BSD sed, awk and mktemp of macOS, and make
+# init on a fresh Mac.
+on:
+  schedule:
+    # Monday 06:00 JST
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A run waits for the one before it to finish rather than cancel it, since
+# each run is a weekly or manual check worth seeing to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The hooks run on macOS with its BSD sed, awk and mktemp, so the tests
+  # run there as well as on Linux in ci.yml.
+  test:
+    name: Tests (macos)
+    # A reusable workflow called with ./ comes from the caller's commit.
+    uses: ./.github/workflows/test.yml  # zizmor: ignore[self-repository]
+    with:
+      os: macos-latest
+
+  make:
+    name: Make
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Initialize macOS with make init (xcode, link, defaults, brew)
+        run: make init
+
+      # Only the parts that need no app to be running or signed in: apm
+      # and the editor extensions are left out.
+      - name: Link the other configs
+        run: |
+          genai/setup.sh -a claude -l
+          genai/setup.sh -a codex -l
+          genai/setup.sh -a kiro -l
+          runtime/setup.sh -l
+          editor/setup.sh -e vscode -l
+          tracker/setup.sh -t activitywatch
+
+      # A setup script can exit 0 after a link it failed to make, so the
+      # result is checked here.
+      - name: Verify the setup
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/verify-make.sh

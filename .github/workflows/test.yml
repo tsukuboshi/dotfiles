@@ -1,0 +1,109 @@
+---
+name: Test
+
+# The tests of the hooks and scripts, on the runner the caller names.
+# ci.yml runs them on Linux on every change, and ci-macos.yml on macOS
+# each week and by hand.
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The runner, ubuntu-latest or macos-latest
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ inputs.os }})
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 10
+    env:
+      MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/runtime/config.toml
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The hooks and open_form.sh skip a check whose tool is missing, so the
+      # tests need every tool they expect to see refuse a bad file.
+      - name: Install test tools
+        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d  # v5.2.4
+        with:
+          install_args: ast-grep gitleaks rumdl shellcheck shfmt ty typos
+          cache_key: "{{default}}-${{ hashFiles('runtime/config.toml') }}"
+
+      - name: Install zsh
+        if: ${{ runner.os == 'Linux' }}
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zsh
+
+      # The hooks under test run as "bash <hook>" and need bash 4 or later,
+      # which common/.Brewfile installs on a Mac; the macOS image only has the
+      # bash 3.2 at /bin/bash.
+      - name: Install bash
+        if: ${{ runner.os == 'macOS' }}
+        run: brew install bash
+
+      - name: Test ast-grep rules
+        run: ast-grep test -c genai/lint/ast-grep/sgconfig.yml --skip-snapshot-tests
+
+      # Independent of the step above, so it still runs when that one fails.
+      - name: Test guard hooks
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-guard-hooks.sh
+
+      - name: Test formatter hooks
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-fmt-hooks.sh
+
+      - name: Test agent settings
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-settings.sh
+
+      - name: Test the issue and PR body checks
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-open-form.sh
+
+      - name: Test the page check of visualize-diff
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-verify-page.sh
+
+      - name: Test the analysis script of analyze-activity
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-analyze-activity.sh
+
+      - name: Test the status line
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-statusline.sh
+
+      - name: Test the AWS Pricing MCP credentials
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-aws-pricing-mcp.sh
+
+      - name: Test the Google Developer Knowledge MCP headers helper
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-google-developer-knowledge-mcp.sh
+
+      - name: Test the sleep grace hook
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-sleep-grace.sh
+
+      - name: Test the toast notification hook
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-toast-notify.sh
+
+      - name: Test the plan check hook
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-plan-lint.sh
+
+      - name: Test the setup script targets
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-setup-targets.sh
+
+      - name: Test the local settings link
+        if: ${{ !cancelled() }}
+        run: bash .github/scripts/test-link-local-settings.sh

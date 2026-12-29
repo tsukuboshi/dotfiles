@@ -1,0 +1,80 @@
+---
+name: CI
+
+# Pull requests are checked before they merge, and main is checked again
+# after the merge. The weekly run catches what breaks without a change here:
+# the Brewfile is not pinned and the apm skills follow their main branches.
+# Every job runs on Linux; what only macOS shows runs in ci-macos.yml.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    # Monday 06:00 JST
+    - cron: "0 21 * * 0"
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run still going. Each push to main
+# gets a group of its own, because a group keeps only one pending run and a
+# newer merge would otherwise replace a queued one, so every merge is checked.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # runtime/config.toml is linked to ~/.config/mise/config.toml on a
+      # machine, so it is read here as the global config too.
+      MISE_GLOBAL_CONFIG_FILE: ${{ github.workspace }}/runtime/config.toml
+
+    steps:
+      # The whole history, so gitleaks also sees what earlier commits added.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Only the tools the post-edit hook calls on the files in this
+      # repository, at the versions pinned in runtime/config.toml. The cache
+      # key also hashes that file, which mise-action does not watch.
+      - name: Install linters
+        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d  # v5.2.4
+        with:
+          install_args: >-
+            actionlint aqua:owenlamont/ryl ast-grep gitleaks hadolint rumdl
+            ruff shellcheck shfmt taplo trivy ty typos zizmor
+          cache_key: "{{default}}-${{ hashFiles('runtime/config.toml') }}"
+
+      # The post-edit hook checks zsh files with zsh -n, and the runner
+      # does not ship zsh.
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zsh
+
+      # The hooks check only the files an agent edits, so this catches
+      # files edited by hand with the same formatters and linters.
+      - name: Lint every tracked file
+        run: bash .github/scripts/lint-tracked-files.sh
+
+      # The commit hook scans only what an agent commits, so this covers
+      # commits made by hand. --redact keeps a found secret out of the log.
+      - name: Scan the history for secrets
+        if: ${{ !cancelled() }}
+        run: gitleaks git --no-banner --redact
+
+  # The hooks run on macOS too, and ci-macos.yml runs the tests there each
+  # week with its BSD sed, awk and mktemp. Here they run on Linux, where the
+  # devcontainer runs them.
+  test:
+    name: Tests (ubuntu)
+    # A reusable workflow called with ./ comes from the caller's commit.
+    uses: ./.github/workflows/test.yml  # zizmor: ignore[self-repository]
+    with:
+      os: ubuntu-latest
