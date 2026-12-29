@@ -92,16 +92,19 @@ else
 fi
 
 # analyze-activity reaches ActivityWatch on localhost, which the sandbox
-# blocks, so its fetch script is the one command left out of the sandbox,
-# under the path genai/setup.sh links the skill to. The entry has to name the
-# script where it lives, or the skill fails to connect.
+# blocks, so its fetch script is left out of the sandbox, under the path
+# genai/setup.sh links the skill to. The entry has to name the script where it
+# lives, or the skill fails to connect. The sandbox keeps .git/worktrees
+# read-only apart from the session's own worktrees, and allowWrite cannot
+# reopen it, so git worktree is left out too, letting a session remove the
+# worktrees that earlier sessions and subagents left behind.
 skill_dir=genai/skills/analyze-activity/scripts
 skill_script="${skill_dir}/fetch_activity.sh"
 if [[ -f "${skill_script}" ]] && jq -e --arg entry "bash ~/.claude/skills/${skill_script#genai/skills/} *" \
-	'.sandbox.excludedCommands == [$entry]' genai/settings.json >/dev/null 2>&1; then
+	'.sandbox.excludedCommands == [$entry, "git worktree *"]' genai/settings.json >/dev/null 2>&1; then
 	pass
 else
-	fail "genai/settings.json excludes only the analyze-activity fetch script from the sandbox" \
+	fail "genai/settings.json excludes only the analyze-activity fetch script and git worktree from the sandbox" \
 		"$(jq -c '.sandbox.excludedCommands' genai/settings.json 2>&1 || true)"
 fi
 

@@ -231,7 +231,8 @@
       "denyWrite": ["~/dotfiles/genai/skills/analyze-activity/scripts"]
     },
     "excludedCommands": [
-      "bash ~/.claude/skills/analyze-activity/scripts/fetch_activity.sh *"
+      "bash ~/.claude/skills/analyze-activity/scripts/fetch_activity.sh *",
+      "git worktree *"
     ]
   },
   "hooks": {
