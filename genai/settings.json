@@ -290,6 +290,15 @@
             "command": "bash ~/dotfiles/genai/hooks/plan-lint.sh"
           }
         ]
+      },
+      {
+        "matcher": "Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ~/dotfiles/genai/hooks/dep-cooldown-guard.sh"
+          }
+        ]
       }
     ],
     "PostToolUse": [

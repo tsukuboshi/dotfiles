@@ -91,6 +91,16 @@ else
 	fail "genai/settings.json runs git-branch-guard.sh before Bash" "no such PreToolUse hook"
 fi
 
+# dep-cooldown-guard.sh is what makes Claude look up current versions before
+# it creates a file that pins dependencies.
+if jq -e '.hooks.PreToolUse[] | select(.matcher == "Write")
+  | .hooks[] | select(.command == "bash ~/dotfiles/genai/hooks/dep-cooldown-guard.sh")' \
+	genai/settings.json >/dev/null 2>&1; then
+	pass
+else
+	fail "genai/settings.json runs dep-cooldown-guard.sh before Write" "no such PreToolUse hook"
+fi
+
 # analyze-activity reaches ActivityWatch on localhost, which the sandbox
 # blocks, so its fetch script is left out of the sandbox, under the path
 # genai/setup.sh links the skill to. The entry has to name the script where it

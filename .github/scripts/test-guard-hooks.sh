@@ -410,5 +410,59 @@ if [[ -z "${OUTPUT}" ]]; then
 else
 	fail "branch: other commands without jq pass" "want no output, got: ${OUTPUT}"
 fi
+
+# dep-cooldown-guard.sh
+# Its record of the paths it denied goes to a directory of its own, left to
+# the OS to clear, and the files it is asked to create sit in a project made
+# here, where only package.json exists.
+CLAUDE_DEP_COOLDOWN_STATE_DIR=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
+export CLAUDE_DEP_COOLDOWN_STATE_DIR
+dep_project=$(mktemp -d "${TMPDIR:-/tmp}/test-guard-hooks.XXXXXX")
+printf '{}\n' >"${dep_project}/package.json"
+G=dep-cooldown-guard.sh
+
+# write_input <session> <path> [tool]
+write_input() {
+	jq -cn --arg s "$1" --arg p "$2" --arg t "${3:-Write}" --arg cwd "${dep_project}" \
+		'{session_id: $s, cwd: $cwd, tool_name: $t, tool_input: {file_path: $p, content: "x"}}'
+}
+
+expect_pretool "dep: a new package.json is denied" "${G}" \
+	"$(write_input s1 "${dep_project}/web/package.json")" deny
+expect_silent "dep: writing the same path again in the session passes" "${G}" \
+	"$(write_input s1 "${dep_project}/web/package.json")"
+expect_pretool "dep: the same path in another session is denied" "${G}" \
+	"$(write_input s2 "${dep_project}/web/package.json")" deny
+expect_silent "dep: overwriting an existing package.json passes" "${G}" \
+	"$(write_input s1 "${dep_project}/package.json")"
+expect_silent "dep: a new README.md passes" "${G}" \
+	"$(write_input s1 "${dep_project}/README.md")"
+expect_silent "dep: a new YAML file outside .github/workflows passes" "${G}" \
+	"$(write_input s1 "${dep_project}/config/ci.yml")"
+expect_silent "dep: a new main.tf passes" "${G}" \
+	"$(write_input s1 "${dep_project}/infra/main.tf")"
+expect_silent "dep: Edit passes" "${G}" \
+	"$(write_input s3 "${dep_project}/web/package.json" Edit)"
+expect_silent "dep: unreadable input passes" "${G}" 'not json'
+for f in .github/workflows/ci.yml .github/workflows/release.yaml action.yml \
+	Dockerfile docker/Dockerfile.dev compose.yaml requirements-dev.txt \
+	pyproject.toml Cargo.toml go.mod Gemfile infra/versions.tf \
+	infra/terraform.tf infra/providers.tf mise.toml \
+	.config/mise/config.toml .pre-commit-config.yaml; do
+	expect_pretool "dep: a new ${f} is denied" "${G}" \
+		"$(write_input s4 "${dep_project}/${f}")" deny
+done
+
+# The reason names the cutoff, the day three days before today, so Claude
+# picks versions released on or before it.
+cutoff=$(date -u -v-3d +%F 2>/dev/null || date -u -d '3 days ago' +%F)
+run_hook "dep: the reason names the cutoff" "${G}" \
+	"$(write_input s5 "${dep_project}/web/package.json")"
+if [[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason // empty' <<<"${OUTPUT}" 2>/dev/null)" == *"${cutoff}"* ]]; then
+	pass
+else
+	fail "dep: the reason names the cutoff" "want ${cutoff} in: ${OUTPUT}"
+fi
+
 printf '%d passed, %d failed\n' "${PASSED}" "${FAILED}"
 ((FAILED == 0))
