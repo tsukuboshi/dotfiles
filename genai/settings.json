@@ -1,5 +1,5 @@
 {
-  "cleanupPeriodDays": 365,
+  "cleanupPeriodDays": 3650,
   "env": {
     "DISABLE_AUTOUPDATER": "1",
     "CLAUDE_CODE_NO_FLICKER": "1",
